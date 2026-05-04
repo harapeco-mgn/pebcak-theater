@@ -60,15 +60,6 @@ docker compose up
 
 ---
 
-## Vercel デプロイ
-
-1. [vercel.com](https://vercel.com) にログイン
-2. **Add New → Project** から `harapeco-mgn/pebcak-theater` をインポート
-3. Framework Preset: **Next.js**（自動検出）
-4. 環境変数なし → **Deploy** をクリック
-
----
-
 ## ⚠️ セキュリティ脆弱性について
 
 このアプリの最大のセキュリティ脆弱性は **PEBCAK** です。
