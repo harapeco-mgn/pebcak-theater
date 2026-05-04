@@ -67,22 +67,27 @@ docker compose up
 3. Framework Preset: **Next.js**（自動検出）
 4. 環境変数なし → **Deploy** をクリック
 
-デプロイ先: <https://pebcak-theater.vercel.app>
-
 ---
 
-## セキュリティ脆弱性について
+## ⚠️ セキュリティ脆弱性について
 
-このアプリの最大の脆弱性は **PEBCAK** です。
+このアプリの最大のセキュリティ脆弱性は **PEBCAK** です。
 
-**PEBCAK** = Problem Exists Between Chair And Keyboard  
-つまり、問題はキーボードと椅子の間（あなた）にある、という IT 用語です。
+**PEBCAK** とは「Problem Exists Between Chair And Keyboard」の略。  
+つまり、問題はキーボードと椅子の間（＝**あなた**）にある、という IT 用語です。
+
+### 既知の PEBCAK 脆弱性（CVE-2024-DOYA）
 
 | 脆弱性 | 重大度 |
 | ------ | ------ |
 | カフェで起動したまま離席する | CRITICAL |
-| `matrix` モードから出られない | LOW |
-| `deploy` を本番と勘違いする | MEDIUM |
+| 「エンジニアっぽい画面」を見せたくて不審者扱いされる | HIGH |
+| `twitter` コマンドで PEBKAC度を全世界に晒す | HIGH |
+| `coffee` コマンドを押すたびに本物のコーヒーを注文する | MEDIUM |
+| `rm -rf /` を本番サーバーで試そうとする | CRITICAL |
+| matrix モードに入ったきり出られないことに気づかない | LOW |
+| `git blame` で自分が犯人だと知って凹む | MEDIUM |
 
 **CVE 番号**: CVE-2024-PEBCAK-DOYA  
-**パッチ**: コーヒーを飲んで落ち着く。
+**影響範囲**: カフェ全域、特にオシャレ系コワーキングスペース  
+**パッチ**: コーヒーを飲んで落ち着く。それでも直らなければ `fortune` を叩く。
