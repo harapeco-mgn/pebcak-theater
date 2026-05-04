@@ -3,27 +3,98 @@
 
 > コーヒー片手に、エンジニアのふりをしよう
 
+🔗 https://pebcak-theater.vercel.app/
+
 ---
 
 ## なにこれ
 
-画面は黒背景＋緑文字の疑似ターミナル。Linux 起動ログが流れ、コマンドを叩くとそれっぽい応答が返る。`deploy` でフェイクデプロイログが流れ、`matrix` で 4 分割の作業中モードに突入する。
+画面は黒背景＋緑文字の疑似ターミナル。Linux 起動ログが流れ、Enter を押すと 4 分割の Matrix モードに突入。コマンドを叩くとそれっぽい応答が返る、ログが流れる、文字の雨が降る。
 
 実際は何もしていない。**それが本質。**
 
 ---
 
-## 主なコマンド
+## 使い方
+
+1. アクセスしてブートログが流れるのを眺める
+2. `Enter` で Matrix モードに突入
+3. 左下パネル（sys.stats）のコマンド欄でコマンドを叩く
+4. まずは `help` を入力してみよう。使えるコマンドが一覧で表示されます
 
 | コマンド | 動作 |
 | -------- | ---- |
 | `help` | コマンド一覧 |
 | `whoami` | 自己紹介 |
 | `skills` | スキル一覧 |
-| `projects` | 作品一覧 |
-| `deploy` | フェイクデプロイ演出（約 30 秒） |
-| `matrix` | 4 ペイン作業中モード（`Esc` or `q` で閉じる） |
+| `resume` | 職務経歴書（笑） |
+| `coffee` | ☕ コーヒー醸造アニメ |
+| `npm install` | 永遠に終わらないインストール |
+| `deploy` | フェイクデプロイ演出 |
+| `hack` | ハック演出 |
+| `dcu` | docker compose up |
+| `git blame` | 全部あなたのせい |
+| `fortune` | ランダム格言 |
+| `cowsay` | 🐄 |
+| `twitter` / `x` | PEBKAC度を X でシェア |
+| `claude` | ggrks |
 | `clear` | 画面クリア |
+
+---
+
+## RUNTEQ ミニアプリ Week
+
+**2026/05 テーマ「〇〇のために」応募作品**
+
+エンジニアっぽい画面を見せびらかしたい人に、捧げます。
+
+Mac を買ったら、スタバでカタカタしたくなる。  
+プログラミングを知らない隣の人に、「なんかすごいことやってる…」と思わせたい。  
+そんな気持ち、ありますよね。
+
+**スタバでどや顔をしたい、あなたのために作りました。**
+
+この画面を開いたまま、トイレに行きましょう。  
+戻ってきたときには、きっと注目を集めているはず。
+
+そんなあなたのことを、エンジニアの仲間たちは敬意を込めてこう呼びます。
+
+**「あの人は PEBKAC だ」**
+
+---
+
+## 制作のポイント
+
+作者はこのアプリの世界観を守るため、**実際にカフェで開発しました。**
+
+黒い画面を開いて、コーヒーを飲みながら、「どや顔できるアプリ」を作るためにどや顔をしていました。
+
+開発協力：スターバックス、ルノアール、ベローチェ
+
+---
+
+## ⚠️ セキュリティ脆弱性について
+
+このアプリの最大のセキュリティ脆弱性は **PEBCAK** です。
+
+**PEBCAK** とは「Problem Exists Between Chair And Keyboard」の略。  
+つまり、問題はキーボードと椅子の間（＝**あなた**）にある、という IT 用語です。
+
+### 既知の PEBCAK 脆弱性（CVE-2024-DOYA）
+
+| 脆弱性 | 重大度 |
+| ------ | ------ |
+| カフェで起動したまま離席する | CRITICAL |
+| 「エンジニアっぽい画面」を見せたくて不審者扱いされる | HIGH |
+| `twitter` コマンドで PEBKAC度を全世界に晒す | HIGH |
+| `coffee` コマンドを押すたびに本物のコーヒーを注文する | MEDIUM |
+| `rm -rf /` を本番サーバーで試そうとする | CRITICAL |
+| matrix モードに入ったきり出られないことに気づかない | LOW |
+| `git blame` で自分が犯人だと知って凹む | MEDIUM |
+
+**CVE 番号**: CVE-2024-PEBCAK-DOYA  
+**影響範囲**: カフェ全域、特にオシャレ系コワーキングスペース  
+**パッチ**: コーヒーを飲んで落ち着く。それでも直らなければ `fortune` を叩く。
 
 ---
 
@@ -36,53 +107,4 @@
 | デプロイ | Vercel |
 | 開発環境 | Docker Compose |
 
----
-
-## セットアップ
-
-```bash
-git clone https://github.com/harapeco-mgn/pebcak-theater.git
-cd pebcak-theater
-
-# git hooks を有効化（必須）
-git config core.hooksPath .githooks
-chmod +x .githooks/pre-push
-```
-
-## 開発サーバの起動
-
-```bash
-docker compose up
-# → http://localhost:3000
-```
-
-初回起動時は自動で `npm ci` が実行される。
-
----
-
-## Vercel デプロイ
-
-1. [vercel.com](https://vercel.com) にログイン
-2. **Add New → Project** から `harapeco-mgn/pebcak-theater` をインポート
-3. Framework Preset: **Next.js**（自動検出）
-4. 環境変数なし → **Deploy** をクリック
-
-デプロイ先: <https://pebcak-theater.vercel.app>
-
----
-
-## セキュリティ脆弱性について
-
-このアプリの最大の脆弱性は **PEBCAK** です。
-
-**PEBCAK** = Problem Exists Between Chair And Keyboard  
-つまり、問題はキーボードと椅子の間（あなた）にある、という IT 用語です。
-
-| 脆弱性 | 重大度 |
-| ------ | ------ |
-| カフェで起動したまま離席する | CRITICAL |
-| `matrix` モードから出られない | LOW |
-| `deploy` を本番と勘違いする | MEDIUM |
-
-**CVE 番号**: CVE-2024-PEBCAK-DOYA  
-**パッチ**: コーヒーを飲んで落ち着く。
+DB: なし（コマンド応答はすべて静的データ）
