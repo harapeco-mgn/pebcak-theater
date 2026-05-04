@@ -1,0 +1,167 @@
+'use client'
+
+import { useState, useEffect, useRef, KeyboardEvent } from 'react'
+import { commands, unknownCommand, getFortune } from '@/lib/commands'
+import { buildTweetText } from '@/lib/tweetText'
+import { coffeeLog } from '@/lib/coffeeLog'
+import { npmInstallLog } from '@/lib/npmInstallLog'
+import { dockerComposeLog } from '@/lib/dockerComposeLog'
+import { deployLog } from '@/lib/deployLog'
+import { generateHackLog } from '@/lib/hackLog'
+
+const BAR_W = 10
+const SPARK_LEN = 8
+const SPARK = '▁▂▃▄▅▆▇█'
+
+function hbar(val: number, w = BAR_W): string {
+  const f = Math.round((val / 100) * w)
+  return '█'.repeat(f) + '░'.repeat(w - f)
+}
+
+function mcolor(val: number): string {
+  return val > 80 ? 'text-red-400' : val > 60 ? 'text-yellow-400' : 'text-green-400'
+}
+
+function spark(val: number): string {
+  return SPARK[Math.max(0, Math.min(7, Math.round((val / 100) * 7)))]
+}
+
+function fmtUptime(s: number): string {
+  const h = Math.floor(s / 3600)
+  const m = Math.floor((s % 3600) / 60)
+  const sec = s % 60
+  return [h, m, sec].map(v => String(v).padStart(2, '0')).join(':')
+}
+
+export default function GraphPane() {
+  const [cpu, setCpu] = useState(50)
+  const [mem, setMem] = useState(60)
+  const [net, setNet] = useState(30)
+  const [cpuH, setCpuH] = useState<number[]>(Array(SPARK_LEN).fill(50))
+  const [memH, setMemH] = useState<number[]>(Array(SPARK_LEN).fill(60))
+  const [netH, setNetH] = useState<number[]>(Array(SPARK_LEN).fill(30))
+  const [doya, setDoya] = useState(0)
+  const [uptime, setUptime] = useState(0)
+  const [cmdInput, setCmdInput] = useState('')
+  const [cmdLines, setCmdLines] = useState<string[]>(['Type a command. Try: help'])
+  const [isAnimating, setIsAnimating] = useState(false)
+  const cmdBottomRef = useRef<HTMLDivElement>(null)
+  const cmdInputRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    const mId = setInterval(() => {
+      setCpu(p => { const n = Math.max(5, Math.min(95, p + (Math.random() - 0.5) * 20)); setCpuH(h => [...h.slice(1), Math.round(n)]); return n })
+      setMem(p => { const n = Math.max(20, Math.min(90, p + (Math.random() - 0.5) * 10)); setMemH(h => [...h.slice(1), Math.round(n)]); return n })
+      setNet(p => { const n = Math.max(0, Math.min(100, p + (Math.random() - 0.5) * 30)); setNetH(h => [...h.slice(1), Math.round(n)]); return n })
+    }, 1000)
+    const dId = setInterval(() => setDoya(p => Math.min(100, p + 1)), 800)
+    const uId = setInterval(() => setUptime(p => p + 1), 1000)
+    return () => { clearInterval(mId); clearInterval(dId); clearInterval(uId) }
+  }, [])
+
+  useEffect(() => { cmdInputRef.current?.focus() }, [])
+
+  useEffect(() => {
+    cmdBottomRef.current?.scrollIntoView()
+  }, [cmdLines])
+
+  const runAnimation = (log: { text: string; delay: number }[], label: string) => {
+    setIsAnimating(true)
+    setCmdLines(prev => [...prev.slice(-50), `$ ${label}`])
+    let accumulated = 0
+    log.forEach(({ text, delay }) => {
+      accumulated += delay
+      setTimeout(() => {
+        setCmdLines(prev => [...prev.slice(-50), text])
+      }, accumulated)
+    })
+    setTimeout(() => setIsAnimating(false), accumulated + 300)
+  }
+
+  const handleCmdKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+    e.stopPropagation()
+    if (e.key === 'Escape') { e.preventDefault(); return }
+    if (e.key !== 'Enter' || isAnimating) return
+    const cmd = cmdInput.trim().toLowerCase()
+    setCmdInput('')
+    if (!cmd) return
+
+    if (cmd === 'clear') { setCmdLines([]); return }
+    if (cmd === 'matrix') {
+      setCmdLines(prev => [...prev.slice(-30), `$ ${cmd}`, 'すでに matrix の中にいる 🟩'])
+      return
+    }
+    if (cmd === 'time') {
+      const jst = new Date().toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo', hour12: false })
+      setCmdLines(prev => [...prev.slice(-30), `$ ${cmd}`, jst + ' JST'])
+      return
+    }
+    if (cmd === 'twitter' || cmd === 'x' || cmd === 'tweet') {
+      const pebkac = Math.round((ci + mi + ni) / 3)
+      const doya = fmtUptime(uptime)
+      const text = buildTweetText(pebkac, doya)
+      window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}`, '_blank')
+      setCmdLines(prev => [...prev.slice(-30), `$ ${cmd}`, `PEBKAC度: ${pebkac}% / どや顔時間: ${doya} — ツイート 🐦`])
+      return
+    }
+    if (cmd === 'fortune') {
+      const r = getFortune()
+      setCmdLines(prev => [...prev.slice(-30), `$ ${cmd}`, ...r.lines])
+      return
+    }
+    if (cmd === 'coffee') { runAnimation(coffeeLog, cmd); return }
+    if (cmd === 'npm install' || cmd === 'npm i') { runAnimation(npmInstallLog, cmd); return }
+    if (cmd === 'dcu' || cmd === 'docker compose up') { runAnimation(dockerComposeLog, cmd); return }
+    if (cmd === 'deploy') { runAnimation(deployLog, cmd); return }
+    if (cmd === 'hack') { runAnimation(generateHackLog(), cmd); return }
+
+    const result = commands[cmd] ?? unknownCommand(cmd)
+    setCmdLines(prev => [...prev.slice(-30), `$ ${cmd}`, ...result.lines])
+  }
+
+  const ci = Math.round(cpu), mi = Math.round(mem), ni = Math.round(net)
+  const doyaDone = doya >= 100
+
+  return (
+    <div
+      className="bg-black font-mono text-xs p-2 border border-green-900 flex flex-col overflow-hidden cursor-text"
+      onMouseDown={(e) => { e.preventDefault(); cmdInputRef.current?.focus() }}
+    >
+      <div className="flex items-center border-b border-green-900 pb-1 mb-0.5 flex-shrink-0">
+        <span className="text-green-500 mr-1">◉</span>
+        <span className="text-green-300 font-bold text-[10px]">sys.stats</span>
+        <span className="ml-auto text-green-700 text-[10px]">UP {fmtUptime(uptime)}</span>
+      </div>
+      <div className={`flex-shrink-0 ${mcolor(ci)}`}>CPU {String(ci).padStart(3)}% {hbar(cpu)} {cpuH.map(spark).join('')}</div>
+      <div className={`flex-shrink-0 ${mcolor(mi)}`}>MEM {String(mi).padStart(3)}% {hbar(mem)} {memH.map(spark).join('')}</div>
+      <div className={`flex-shrink-0 ${mcolor(ni)}`}>NET {String(ni).padStart(3)}% {hbar(net)} {netH.map(spark).join('')}</div>
+      {ci > 80 && <div className="flex-shrink-0 text-red-400 text-[10px] animate-pulse">⚠ HIGH LOAD DETECTED</div>}
+      <div className="flex-shrink-0 border-t border-green-900 mt-1 pt-1">
+        <div className="text-green-700 text-[10px] mb-0.5">DOYA-FACE</div>
+        {doyaDone ? (
+          <div className="text-yellow-300 animate-pulse">{hbar(100, 14)} ナイスPEBCAK！</div>
+        ) : (
+          <div className="text-green-400">{hbar(doya, 14)} {String(doya).padStart(3)}%</div>
+        )}
+      </div>
+      <div className="flex-1 overflow-y-auto min-h-0 border-t border-green-900 mt-1 pt-1">
+        {cmdLines.map((line, i) => (
+          <div key={i} className={line.startsWith('$ ') ? 'text-green-500' : 'text-green-300'}>{line}</div>
+        ))}
+        <div ref={cmdBottomRef} />
+      </div>
+      <div className="flex-shrink-0 border-t border-green-900 pt-0.5 flex items-center gap-1">
+        <span className={isAnimating ? 'text-yellow-500' : 'text-green-500'}>$</span>
+        <input
+          className="bg-transparent outline-none flex-1 text-green-400 caret-green-400 text-xs disabled:opacity-40"
+          ref={cmdInputRef}
+          value={cmdInput}
+          onChange={e => setCmdInput(e.target.value)}
+          onKeyDown={handleCmdKeyDown}
+          disabled={isAnimating}
+          placeholder={isAnimating ? 'running...' : 'command...'}
+        />
+      </div>
+    </div>
+  )
+}
