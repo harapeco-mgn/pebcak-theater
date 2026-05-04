@@ -1,0 +1,232 @@
+export type CommandResult = {
+  lines: string[]
+}
+
+const FORTUNES = [
+  "Works on my machine. Ship the machine.",
+  "It's not a bug, it's an undocumented feature.",
+  "99 bugs in the code. Take one down, patch it around. 127 bugs in the code.",
+  "Have you tried turning it off and on again?",
+  "undefined is not a function.",
+  "The code works. I have no idea why.",
+  "console.log('here') ← me debugging",
+  "2 hard problems: naming, cache invalidation, and off-by-one errors.",
+  "It works on localhost. Ship localhost.",
+  "// TODO: fix before demo  ← it's the demo",
+  "Stack Overflow: professional answer copier",
+  "git commit -m 'fix' -m 'fix2' -m 'ok now it works'",
+  "npm install --save sanity  →  Module not found",
+  "Sleep is just a npm cache clear for humans.",
+  "First, solve the problem. Then, write the code. Then Google the problem.",
+]
+
+export function getFortune(): CommandResult {
+  return { lines: [FORTUNES[Math.floor(Math.random() * FORTUNES.length)]] }
+}
+
+export const commands: Record<string, CommandResult> = {
+  help: {
+    lines: [
+      'Available commands:',
+      '  help            — show this list',
+      '  whoami          — who are you?',
+      '  skills          — skill list',
+      '  projects        — project list',
+      '  resume          — cat resume.txt',
+      '  uname           — system info',
+      '  uptime          — system uptime',
+      '  ps              — process list',
+      '  fortune         — words of wisdom',
+      '  cowsay          — moo',
+      '  sudo            — (try it)',
+      '  git blame       — whose fault?',
+      '  rm -rf /        — careful...',
+      '  coffee          — ☕ essential',
+      '  npm install     — added 1337 pkgs',
+      '  deploy          — ship to prod',
+      '  hack            — hack the planet',
+      '  time            — PEBCAK time',
+      '  matrix          — doya-face mode',
+      '  clear           — clear terminal',
+      '  twitter / x     — PEBKAC度をツイート',
+      '── Docker ──────────────────────',
+      '  docker ps       — containers',
+      '  docker images   — image list',
+      '  docker logs     — container logs',
+      '  docker stop     — stop all',
+      '  dcu             — compose up',
+    ],
+  },
+  whoami: {
+    lines: [
+      'guest@cafe-hacker:~$',
+      'Name    : （自分の名前）',
+      'Role    : RUNTEQ受講生 / エンジニア見習い',
+      'Mission : カフェでどや顔',
+    ],
+  },
+  skills: {
+    lines: [
+      'TypeScript ████████░░ 80%',
+      'React      ███████░░░ 70%',
+      'Next.js    ██████░░░░ 60%',
+      'looking-cool ██████████ 100%',
+    ],
+  },
+  projects: {
+    lines: [
+      '1. PEBCAK Theater — https://pebcak-theater.vercel.app',
+      '   (you are here)',
+    ],
+  },
+  resume: {
+    lines: [
+      '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━',
+      ' RESUME.txt',
+      '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━',
+      'Name    : （自分の名前）',
+      'Role    : RUNTEQ受講生 / エンジニア見習い',
+      'Skills  : TypeScript, React, Next.js',
+      '          looking-cool ██████████ 100%',
+      'Mission : カフェでどや顔',
+      'Status  : 求職中 ☕',
+      'Contact : git push && pray',
+      '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━',
+    ],
+  },
+  uname: {
+    lines: [
+      'pebcak-cafe 6.1.0-pebcak-doya #1 SMP PREEMPT_DYNAMIC',
+      'Machine  : x86_doya',
+      'Arch     : cafe-hacker',
+      'OS       : PEBCAK/Linux',
+      'Kernel   : Pretend Engineering By Coffee And Keyboard',
+    ],
+  },
+  uptime: {
+    lines: [
+      ' ∞ days,  caffeinated,  1 user',
+      'load average: 0.69, 4.20, 13.37',
+      'last reboot  : spilled coffee on keyboard',
+      'next reboot  : never (probably)',
+    ],
+  },
+  ps: {
+    lines: [
+      '  PID TTY      STAT   TIME COMMAND',
+      '    1 pts/0    Ss   00:00:01 bash',
+      '   42 pts/0    S    00:42:00 cafe.sh',
+      '  420 pts/0    R+   09:99:99 npm install',
+      '  666 pts/0    Z    ∞:∞:∞   doya-face.exe <zombie>',
+      '  777 pts/0    S    00:00:07 chrome (47 tabs)',
+      ' 1337 pts/0    S+   00:13:37 pretend-engineer',
+    ],
+  },
+  cowsay: {
+    lines: [
+      ' _______________________',
+      '< PEBCAK THEATER v1.0.0 >',
+      ' -----------------------',
+      '        \\   ^__^',
+      '         \\  (oo)\\_______',
+      '            (__)\\       )\\/\\',
+      '                ||----w |',
+      '                ||     ||',
+    ],
+  },
+  sudo: {
+    lines: [
+      '[sudo] password for guest: ',
+      'Sorry, try again.',
+      '[sudo] password for guest: ',
+      'Sorry, try again.',
+      '[sudo] password for guest: ',
+      'sudo: 3 incorrect password attempts',
+      'hint: パスワードは "coffee" だよ',
+    ],
+  },
+  'git blame': {
+    lines: [
+      '^a1b2c3 (you              2024-01-01 03:47:22)  1) // TODO: fix this',
+      '^d4e5f6 (you              2024-02-14 02:13:55)  2) const x = x + 1 // ???',
+      '^789abc (definitely-you   2024-03-31 04:20:00)  3) // idk why this works',
+      '^def012 (you again        2024-04-01 00:00:01)  4) rm -rf node_modules',
+      '^c0ffee (future-you       2024-12-31 23:59:59)  5) // past me was an idiot',
+      'blame: it was you. it was always you.',
+    ],
+  },
+  'rm -rf /': {
+    lines: [
+      "rm: cannot remove '/': Operation not permitted",
+      "rm: cannot remove '/usr': Permission denied",
+      "rm: cannot remove '/home/doya': Absolutely not",
+      "rm: cannot remove '/cafe': Over my dead body",
+      "rm: cannot remove '/node_modules': ...actually ok",
+      'Removing node_modules... done.',
+      'Your doya-face has been preserved. ✓',
+    ],
+  },
+}
+
+commands['cat resume.txt'] = commands['resume']
+
+commands['docker ps'] = {
+  lines: [
+    'CONTAINER ID   IMAGE            STATUS          PORTS      NAMES',
+    'a1b2c3d4e5f6   pebcak:latest    Up 42 minutes   3000/tcp   pebcak-app-1',
+    '69420cafebee   postgres:15      Up 3 hours      5432/tcp   pebcak-db-1',
+    'deadbeef1337   redis:alpine     Up 1 second     6379/tcp   pebcak-cache-1',
+  ],
+}
+
+commands['docker ps -a'] = {
+  lines: [
+    'CONTAINER ID   IMAGE            STATUS                     NAMES',
+    'a1b2c3d4e5f6   pebcak:latest    Up 42 minutes              pebcak-app-1',
+    '69420cafebee   postgres:15      Up 3 hours                 pebcak-db-1',
+    'deadbeef1337   redis:alpine     Up 1 second                pebcak-cache-1',
+    'c0ffee000000   node:20-alpine   Exited (1) 2 days ago      npm-install-gone-wrong',
+    'badc0de00000   ubuntu:latest    Exited (137) 1 week ago    experiment-do-not-delete',
+  ],
+}
+
+commands['docker images'] = {
+  lines: [
+    'REPOSITORY     TAG        IMAGE ID       CREATED        SIZE',
+    'pebcak         latest     c0ffeebabe42   2 hours ago    1.21GB',
+    'node           20-alpine  1337cafe0000   3 days ago     180MB',
+    'postgres       15         abcdef123456   2 weeks ago    379MB',
+    'redis          alpine     0123456789ab   1 month ago    29.9MB',
+    '<none>         <none>     deadbeef0000   1 month ago    2.3GB',
+  ],
+}
+
+commands['docker logs'] = {
+  lines: [
+    'pebcak-app-1  |  ✓ Ready in 1.8s',
+    'pebcak-app-1  | GET / 200 in 42ms',
+    'pebcak-app-1  | GET /api/coffee 304 in 1ms (cache hit)',
+    'pebcak-app-1  | POST /api/deploy 200 in 69420ms',
+    'pebcak-app-1  | ERROR: coffee.level = 0 — CRITICAL',
+    'pebcak-app-1  | WARN:  doya-face pressure: 9000psi',
+    'pebcak-app-1  | INFO:  uptime: ∞',
+  ],
+}
+
+commands['docker stop'] = {
+  lines: [
+    'pebcak-app-1',
+    'pebcak-db-1',
+    'pebcak-cache-1',
+    'Containers stopped. Doya mode: suspended.',
+    '(run dcu to bring them back)',
+  ],
+}
+
+commands['claude'] = {
+  lines: ['ggrks (ググれカス)'],
+}
+
+export const unknownCommand = (cmd: string): CommandResult => ({
+  lines: [`zsh: command not found: ${cmd}`, `  → 'help' で使えるコマンド一覧を確認できます`],
+})
