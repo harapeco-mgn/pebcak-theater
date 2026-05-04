@@ -2,26 +2,44 @@ export type CommandResult = {
   lines: string[]
 }
 
-const FORTUNES = [
-  "Works on my machine. Ship the machine.",
-  "It's not a bug, it's an undocumented feature.",
-  "99 bugs in the code. Take one down, patch it around. 127 bugs in the code.",
-  "Have you tried turning it off and on again?",
-  "undefined is not a function.",
-  "The code works. I have no idea why.",
-  "console.log('here') ← me debugging",
-  "2 hard problems: naming, cache invalidation, and off-by-one errors.",
-  "It works on localhost. Ship localhost.",
-  "// TODO: fix before demo  ← it's the demo",
-  "Stack Overflow: professional answer copier",
-  "git commit -m 'fix' -m 'fix2' -m 'ok now it works'",
-  "npm install --save sanity  →  Module not found",
-  "Sleep is just a npm cache clear for humans.",
-  "First, solve the problem. Then, write the code. Then Google the problem.",
+const FORTUNES: string[][] = [
+  ["Works on my machine. Ship the machine.", "私の環境では動く。その環境ごとリリースしよう。"],
+  ["It's not a bug, it's an undocumented feature.", "バグじゃない、ドキュメント化されていない仕様です。"],
+  ["99 bugs in the code. Take one down, patch it around. 127 bugs in the code.", "コードに99個のバグ。1つ直したら127個になった。"],
+  ["Have you tried turning it off and on again?", "とりあえず再起動してみた？"],
+  ["undefined is not a function.", "undefined は関数じゃありません。（JS定番エラー）"],
+  ["The code works. I have no idea why.", "コードは動いてる。なぜかは分からないけど。"],
+  ["console.log('here') ← me debugging", "console.log('ここ') ← 俺のデバッグ"],
+  ["2 hard problems: naming, cache invalidation, and off-by-one errors.", "難しい問題は2つ：命名、キャッシュ、あと1個ずれること。（2つと言いながら3つある）"],
+  ["It works on localhost. Ship localhost.", "ローカルでは動く。ローカルをリリースしよう。"],
+  ["// TODO: fix before demo  ← it's the demo", "// TODO: デモ前に直す ← これがそのデモ本番"],
+  ["Stack Overflow: professional answer copier", "Stack Overflow：プロの回答コピーマシン"],
+  ["git commit -m 'fix' -m 'fix2' -m 'ok now it works'", "fix → fix2 → ok now it works のコミット履歴"],
+  ["npm install --save sanity  →  Module not found", "正気をインストールしようとしたら見つからなかった"],
+  ["Sleep is just a npm cache clear for humans.", "睡眠は人間にとっての npm cache clear"],
+  ["First, solve the problem. Then, write the code. Then Google the problem.", "まず問題を解く。次にコードを書く。そして問題を Google する。"],
+  ["bundle install → Resolving dependencies... (2 hours later) still resolving", "bundle install → 依存関係を解決中... （2時間後）まだ解決中"],
+  ["Forgot rails db:migrate. Production is now on fire.", "rails db:migrate を忘れた。本番が燃えている。"],
+  ["N+1 queries: 'why is this so slow?' → 300 SQL queries per page load", "N+1問題：「なんか重い」→ 1ページで300本のクエリが走っていた"],
+  ["rails console in production: what could go wrong?", "本番で rails console：何が起きるかわからない（起きた）"],
+  ["Gemfile.lock not committed. Works on my machine™.", "Gemfile.lock をコミットし忘れた。私の環境では動く™。"],
+  ["rake routes output: 500 lines. Eyes: dead.", "rake routes の出力：500行。目：死亡。"],
+  ["Convention over Configuration — but I don't know the convention.", "Convention over Configuration — でも convention を知らない。"],
+  ["nil.method_name → NoMethodError. Always nil. It's always nil.", "nil.メソッド名 → NoMethodError。いつも nil。いつも nil。"],
+  ["puts debugging: works in Ruby, works in Rails, works in life.", "puts デバッグ：Ruby でも Rails でも、人生でも使える。"],
+  ["binding.pry left in production code. Oops.", "binding.pry を本番コードに仕込んだまま push した。やらかした。"],
+  ["There are 10 types of people: those who understand binary and those who don't.", "人間には10種類いる：2進数を理解している人と、していない人。"],
+  ["Why do programmers prefer dark mode? Because light attracts bugs.", "プログラマーがダークモードを好む理由？明るいとバグが集まるから。"],
+  ["A SQL query walks into a bar and asks two tables: 'Can I join you?'", "SQL クエリがバーに入って2つのテーブルに言った：「JOIN してもいい？」"],
+  ["なんか動いた。理由は聞かないで。"],
+  ["エラーメッセージを読む前に Stack Overflow を開く。"],
+  ["「動いてるからいじらない」が最強のアーキテクチャ。"],
+  ["コードレビューで「なるほど」と言いながら何も分かっていない。"],
 ]
 
 export function getFortune(): CommandResult {
-  return { lines: [FORTUNES[Math.floor(Math.random() * FORTUNES.length)]] }
+  const fortune = FORTUNES[Math.floor(Math.random() * FORTUNES.length)]
+  return { lines: fortune }
 }
 
 export const commands: Record<string, CommandResult> = {
