@@ -1,0 +1,27 @@
+# dependencies
+node_modules/
+
+# next.js
+.next/
+out/
+
+# production build
+build/
+
+# TypeScript build info
+tsconfig.tsbuildinfo
+
+# env
+.env*.local
+
+# OS
+.DS_Store
+Thumbs.db
+
+# editor / agent local files (DO NOT commit)
+CLAUDE.md
+AGENTS.md
+.claude/
+
+# local design docs (DO NOT commit)
+docs/HANDOFF.md
