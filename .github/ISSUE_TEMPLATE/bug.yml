@@ -1,0 +1,29 @@
+name: バグ修正
+description: 動作上の問題を修正するとき
+labels: [fix]
+body:
+  - type: textarea
+    id: symptom
+    attributes:
+      label: 症状
+      description: 何が起きているか、再現手順
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期待する動作
+      description: 本来どうなるべきか
+    validations:
+      required: true
+  - type: textarea
+    id: cause
+    attributes:
+      label: 原因（分かれば）
+      description: 調査した結果
+  - type: textarea
+    id: done
+    attributes:
+      label: 完了条件
+    validations:
+      required: true

@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+protected="main"
+current=$(git symbolic-ref --short HEAD)
+if [ "$current" = "$protected" ]; then
+  echo "❌ Direct push to '$protected' is forbidden. Open a PR instead."
+  exit 1
+fi

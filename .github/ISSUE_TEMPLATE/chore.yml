@@ -1,0 +1,22 @@
+name: ドキュメント・設定・雑務
+description: ドキュメント追加、設定変更、依存関係更新など
+labels: [chore]
+body:
+  - type: textarea
+    id: background
+    attributes:
+      label: 背景
+    validations:
+      required: true
+  - type: textarea
+    id: todo
+    attributes:
+      label: やること
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: 完了条件
+    validations:
+      required: true
