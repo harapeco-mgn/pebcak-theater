@@ -33,11 +33,12 @@ type Props = { onDone: () => void }
 export default function SlPane({ onDone }: Props) {
   const wrapRef = useRef<HTMLDivElement>(null)
   const preRef = useRef<HTMLPreElement>(null)
+  const onDoneRef = useRef(onDone)
+  useEffect(() => { onDoneRef.current = onDone }, [onDone])
 
   useEffect(() => {
-    const startX = window.innerWidth
     const locoWidth = 660
-    let x = startX
+    let x = window.innerWidth
     let rafId: number
     let tick = 0
 
@@ -58,7 +59,7 @@ export default function SlPane({ onDone }: Props) {
       }
 
       if (x < -locoWidth) {
-        onDone()
+        onDoneRef.current()
         return
       }
       rafId = requestAnimationFrame(animate)
@@ -66,7 +67,7 @@ export default function SlPane({ onDone }: Props) {
 
     rafId = requestAnimationFrame(animate)
     return () => cancelAnimationFrame(rafId)
-  }, [onDone])
+  }, [])
 
   return (
     <div className="fixed inset-0 bg-black z-50 overflow-hidden flex items-center">
