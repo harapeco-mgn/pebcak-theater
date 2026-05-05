@@ -174,7 +174,7 @@ export default function Terminal({ bootLines, isBooting }: Props) {
           entry.type === 'input'
             ? <div key={i} className="mt-1"><span className="text-green-500">$ </span>{entry.text}</div>
             : entry.lines.map((line, j) => (
-                <div key={`${i}-${j}`} className="text-green-300 text-sm">{line}</div>
+                <div key={`${i}-${j}`} className="text-green-300 text-sm whitespace-pre">{line}</div>
               ))
         ))}
 
