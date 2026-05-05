@@ -8,6 +8,7 @@ import { npmInstallLog } from '@/lib/npmInstallLog'
 import { dockerComposeLog } from '@/lib/dockerComposeLog'
 import { deployLog } from '@/lib/deployLog'
 import { generateHackLog } from '@/lib/hackLog'
+import SlPane from '@/components/panes/SlPane'
 
 const BAR_W = 10
 const SPARK_LEN = 8
@@ -45,6 +46,7 @@ export default function GraphPane() {
   const [cmdInput, setCmdInput] = useState('')
   const [cmdLines, setCmdLines] = useState<string[]>(['Type a command. Try: help'])
   const [isAnimating, setIsAnimating] = useState(false)
+  const [isSl, setIsSl] = useState(false)
   const cmdBottomRef = useRef<HTMLDivElement>(null)
   const cmdInputRef = useRef<HTMLInputElement>(null)
 
@@ -109,6 +111,11 @@ export default function GraphPane() {
       setCmdLines(prev => [...prev.slice(-30), `$ ${cmd}`, ...r.lines])
       return
     }
+    if (cmd === 'sl' || cmd === 'ls') {
+      setCmdLines(prev => [...prev.slice(-30), `$ ${cmd}`])
+      setIsSl(true)
+      return
+    }
     if (cmd === 'coffee') { runAnimation(coffeeLog, cmd); return }
     if (cmd === 'npm install' || cmd === 'npm i') { runAnimation(npmInstallLog, cmd); return }
     if (cmd === 'dcu' || cmd === 'docker compose up') { runAnimation(dockerComposeLog, cmd); return }
@@ -123,6 +130,8 @@ export default function GraphPane() {
   const doyaDone = doya >= 100
 
   return (
+    <>
+    {isSl && <SlPane onDone={() => { setIsSl(false); cmdInputRef.current?.focus() }} />}
     <div
       className="bg-black font-mono text-xs p-2 border border-green-900 flex flex-col overflow-hidden cursor-text"
       onMouseDown={(e) => { e.preventDefault(); cmdInputRef.current?.focus() }}
@@ -158,10 +167,11 @@ export default function GraphPane() {
           value={cmdInput}
           onChange={e => setCmdInput(e.target.value)}
           onKeyDown={handleCmdKeyDown}
-          disabled={isAnimating}
+          disabled={isAnimating || isSl}
           placeholder={isAnimating ? 'running...' : 'command...'}
         />
       </div>
     </div>
+    </>
   )
 }
