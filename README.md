@@ -36,6 +36,7 @@
 | `git blame` | 全部あなたのせい |
 | `fortune` | ランダム格言 |
 | `cowsay` | 🐄 |
+| `sl` | 🚂 機関車アニメ（`ls` のタイポでも発動） |
 | `twitter` / `x` | PEBKAC度を X でシェア |
 | `claude` | ggrks |
 | `clear` | 画面クリア |
@@ -91,6 +92,7 @@ Mac を買ったら、スタバでカタカタしたくなる。
 | `rm -rf /` を本番サーバーで試そうとする | CRITICAL |
 | matrix モードに入ったきり出られないことに気づかない | LOW |
 | `git blame` で自分が犯人だと知って凹む | MEDIUM |
+| `ls` を叩いたら機関車が走り出して仕事にならない | HIGH |
 
 **CVE 番号**: CVE-2024-PEBCAK-DOYA  
 **影響範囲**: カフェ全域、特にオシャレ系コワーキングスペース  

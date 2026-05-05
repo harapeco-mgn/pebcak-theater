@@ -64,6 +64,7 @@ export const commands: Record<string, CommandResult> = {
       '  deploy          — ship to prod',
       '  hack            — hack the planet',
       '  time            — PEBCAK time',
+      '  sl              — 🚂 (ls のタイポでも発動)',
       '  matrix          — doya-face mode',
       '  clear           — clear terminal',
       '  twitter / x     — PEBKAC度をツイート',

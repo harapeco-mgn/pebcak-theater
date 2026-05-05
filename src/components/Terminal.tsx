@@ -9,6 +9,7 @@ import { dockerComposeLog } from '@/lib/dockerComposeLog'
 import { generateHackLog } from '@/lib/hackLog'
 import { buildTweetText } from '@/lib/tweetText'
 import FourPane from '@/components/FourPane'
+import SlPane from '@/components/panes/SlPane'
 
 type HistoryEntry =
   | { type: 'input'; text: string }
@@ -29,6 +30,7 @@ export default function Terminal({ bootLines, isBooting }: Props) {
   const [isInstalling, setIsInstalling] = useState(false)
   const [isDockerUp, setIsDockerUp] = useState(false)
   const [isMatrix, setIsMatrix] = useState(false)
+  const [isSl, setIsSl] = useState(false)
   const bottomRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   // eslint-disable-next-line react-hooks/purity
@@ -64,6 +66,12 @@ export default function Terminal({ bootLines, isBooting }: Props) {
 
     if (cmd === 'matrix') {
       setIsMatrix(true)
+      setHistory(prev => [...prev, { type: 'input', text: cmd }])
+      return
+    }
+
+    if (cmd === 'sl' || cmd === 'ls') {
+      setIsSl(true)
       setHistory(prev => [...prev, { type: 'input', text: cmd }])
       return
     }
@@ -157,11 +165,12 @@ export default function Terminal({ bootLines, isBooting }: Props) {
     ])
   }
 
-  const isLocked = isDeploying || isHacking || isCoffee || isInstalling || isDockerUp
+  const isLocked = isDeploying || isHacking || isCoffee || isInstalling || isDockerUp || isSl
 
   return (
     <>
       {isMatrix && <FourPane />}
+      {isSl && <SlPane onDone={() => setIsSl(false)} />}
       <div
         className="flex flex-col h-screen p-4 overflow-hidden cursor-text"
         onMouseDown={(e) => { e.preventDefault(); inputRef.current?.focus() }}
