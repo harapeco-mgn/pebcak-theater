@@ -18,7 +18,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="ja">
-      <body className="bg-black text-green-400 font-mono min-h-screen">
+      <body className="min-h-screen">
         {children}
       </body>
     </html>
