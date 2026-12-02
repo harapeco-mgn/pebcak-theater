@@ -9,6 +9,11 @@ import { dockerComposeLog } from '@/lib/dockerComposeLog'
 import { deployLog } from '@/lib/deployLog'
 import { generateHackLog } from '@/lib/hackLog'
 import SlPane from '@/components/panes/SlPane'
+import IdleOverlay from '@/components/panes/IdleOverlay'
+import { useIdle } from '@/lib/useIdle'
+
+// この時間だけ無操作が続くとアイドルモード（怪しいログのスクリーンセーバー）に入る
+const IDLE_TIMEOUT_MS = 30_000
 
 const BAR_W = 10
 const SPARK_LEN = 8
@@ -53,6 +58,8 @@ export default function GraphPane() {
   const [isSl, setIsSl] = useState(false)
   const cmdBottomRef = useRef<HTMLDivElement>(null)
   const cmdInputRef = useRef<HTMLInputElement>(null)
+  // 演出（sl / coffee・deploy 等のアニメーション）の実行中はアイドル判定を止める
+  const isIdle = useIdle(IDLE_TIMEOUT_MS, !isAnimating && !isSl)
 
   useEffect(() => {
     const mId = setInterval(() => {
@@ -135,6 +142,7 @@ export default function GraphPane() {
 
   return (
     <>
+    {isIdle && <IdleOverlay />}
     {isSl && <SlPane onDone={() => { setIsSl(false); cmdInputRef.current?.focus() }} />}
     <div
       className="bg-black font-mono text-xs p-2 border border-green-900 flex flex-col overflow-hidden cursor-text"
