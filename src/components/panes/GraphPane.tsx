@@ -12,6 +12,8 @@ import { generateHackLog } from '@/lib/hackLog'
 import SlPane from '@/components/panes/SlPane'
 import IdleOverlay from '@/components/panes/IdleOverlay'
 import { useIdle } from '@/lib/useIdle'
+import { EMPTY_HISTORY, recordCommand, historyPrev, historyNext, stopBrowsing } from '@/lib/commandHistory'
+import { completeCommand } from '@/lib/completion'
 
 // この時間だけ無操作が続くとアイドルモード（怪しいログのスクリーンセーバー）に入る
 const IDLE_TIMEOUT_MS = 30_000
@@ -57,6 +59,7 @@ export default function GraphPane() {
   ])
   const [isAnimating, setIsAnimating] = useState(false)
   const [isSl, setIsSl] = useState(false)
+  const [history, setHistory] = useState(EMPTY_HISTORY)
   const cmdBottomRef = useRef<HTMLDivElement>(null)
   const cmdInputRef = useRef<HTMLInputElement>(null)
   // 「入力できない状態」の条件はここ 1 か所で決める。
@@ -107,12 +110,43 @@ export default function GraphPane() {
     setTimeout(() => setIsAnimating(false), accumulated + 300)
   }
 
+  // ↑ / ↓（履歴）と Tab（補完）。状態の計算は commandHistory / completion の純関数に任せる。
+  // 処理したキーなら true（呼び出し側はそこで終える）
+  const handleEditKey = (e: KeyboardEvent<HTMLInputElement>): boolean => {
+    const plain = !e.altKey && !e.ctrlKey && !e.metaKey
+    // Shift+Tab は奪わない（キーボードで入力欄から抜ける手段として残す）
+    const isTab = e.key === 'Tab' && plain && !e.shiftKey
+    const isArrow = (e.key === 'ArrowUp' || e.key === 'ArrowDown') && plain
+    if (!isTab && !isArrow) return false
+    // Tab はフォーカス移動、↑ / ↓ はカーソルの先頭・末尾への移動を止める
+    e.preventDefault()
+    // 入力できない間・IME 変換中は何もしない
+    if (isInputDisabled || e.nativeEvent.isComposing) return true
+
+    if (isArrow) {
+      const move = e.key === 'ArrowUp' ? historyPrev(history, cmdInput) : historyNext(history)
+      if (move) { setHistory(move.history); setCmdInput(move.input) }
+      return true
+    }
+    const result = completeCommand(cmdInput)
+    if (result.kind === 'none') return true
+    setCmdInput(result.input)
+    setHistory(stopBrowsing)
+    if (result.kind === 'ambiguous') {
+      setCmdLines(prev => [...prev.slice(-30), `$ ${cmdInput.trim()}`, ...result.candidates.map(c => `  ${c}`)])
+    }
+    return true
+  }
+
   const handleCmdKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
     e.stopPropagation()
     if (e.key === 'Escape') { e.preventDefault(); return }
+    if (handleEditKey(e)) return
     if (e.key !== 'Enter' || isInputDisabled) return
     const cmd = cmdInput.trim().toLowerCase()
     setCmdInput('')
+    // 履歴には正規化後（Enter で実際に実行され、出力の `$ ...` に出る形）を残す。空は記録しない
+    setHistory(h => recordCommand(h, cmd))
     if (!cmd) return
 
     if (cmd === 'clear') { setCmdLines([]); return }
@@ -201,10 +235,10 @@ export default function GraphPane() {
           className="bg-transparent outline-none flex-1 min-w-0 text-green-400 caret-green-400 text-xs placeholder:text-green-700 disabled:opacity-40"
           ref={cmdInputRef}
           value={cmdInput}
-          onChange={e => setCmdInput(e.target.value)}
+          onChange={e => { setCmdInput(e.target.value); setHistory(stopBrowsing) }}
           onKeyDown={handleCmdKeyDown}
           disabled={isInputDisabled}
-          placeholder={isInputDisabled ? 'running...' : "type 'help' + Enter"}
+          placeholder={isInputDisabled ? 'running...' : history.entries.length > 0 ? '↑ で履歴 / Tab で補完' : "type 'help' + Enter"}
           aria-label="command input"
         />
         {!cmdInput && !isInputDisabled && (
