@@ -1,8 +1,10 @@
 @import "tailwindcss";
 
+/* OS の配色設定に関わらず常に黒系（ナイトモード固定） */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #0a0a0a;
+  --foreground: #ededed;
+  color-scheme: dark;
 }
 
 @theme inline {
@@ -12,11 +14,9 @@
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+/* オーバースクロール・iOS のバウンス領域にも白が出ないよう html にも塗る */
+html {
+  background: var(--background);
 }
 
 body {
