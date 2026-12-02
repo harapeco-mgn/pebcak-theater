@@ -120,7 +120,8 @@ export default function LogPane() {
     <div className={`bg-black font-mono text-xs p-2 overflow-hidden border ${theme.borderClass} flex flex-col`}>
       <div className={`flex items-center border-b ${theme.borderClass} pb-1 mb-1`}>
         <span className={`${theme.levelClasses.INFO} mr-1`}>◉</span>
-        <span className={`${theme.titleClass} font-bold text-[10px]`}>{theme.logTitle}</span>
+        {/* バッジがあるモードでは、狭い幅だと見出しが折り返す。バッジでモードは分かるので、ファイル名は sm 以上でだけ出す */}
+        <span className={`${theme.badge ? 'hidden sm:inline' : ''} ${theme.titleClass} font-bold text-[10px]`}>{theme.logTitle}</span>
         {theme.badge && (
           <span className={`ml-auto ${theme.titleClass} text-[10px] border ${theme.borderClass} px-1`}>{theme.badge}</span>
         )}

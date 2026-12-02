@@ -164,7 +164,8 @@ export default function GraphPane() {
       <div className="flex items-center border-b border-green-900 pb-1 mb-0.5 flex-shrink-0">
         <span className="text-green-500 mr-1">◉</span>
         <span className="text-green-300 font-bold text-[10px]">sys.stats + shell</span>
-        <span className="ml-auto text-green-700 text-[10px]">UP {fmtUptime(uptime)}</span>
+        {/* 等幅だと狭い幅で見出しが折り返すので、「UP」は sm 以上でだけ出す */}
+        <span className="ml-auto text-green-700 text-[10px]"><span className="hidden sm:inline">UP </span>{fmtUptime(uptime)}</span>
       </div>
       <div className={`flex-shrink-0 ${mcolor(ci)}`}>CPU {String(ci).padStart(3)}% {hbar(cpu)} {cpuH.map(spark).join('')}</div>
       <div className={`flex-shrink-0 ${mcolor(mi)}`}>MEM {String(mi).padStart(3)}% {hbar(mem)} {memH.map(spark).join('')}</div>
@@ -179,8 +180,11 @@ export default function GraphPane() {
         )}
       </div>
       <div className="flex-1 overflow-y-auto min-h-0 border-t border-green-900 mt-1 pt-1">
+        {/* sm 以上は whitespace-pre-wrap で連続空白を畳まない（help の桁揃えや cowsay / cat の AA のため。幅が足りなければ折り返す）。
+            sm 未満はペインが約 24 文字幅で help（34 文字）も cowsay（28 文字）も収まらず、空白を保つと help が 1 項目 2 行に
+            崩れるので、従来どおり空白を畳む */}
         {cmdLines.map((line, i) => (
-          <div key={i} className={line.startsWith('$ ') ? 'text-green-500' : 'text-green-300'}>{line}</div>
+          <div key={i} className={`sm:whitespace-pre-wrap ${line.startsWith('$ ') ? 'text-green-500' : 'text-green-300'}`}>{line}</div>
         ))}
         <div ref={cmdBottomRef} />
       </div>
