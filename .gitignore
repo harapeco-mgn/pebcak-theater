@@ -25,3 +25,6 @@ AGENTS.md
 
 # local design docs (DO NOT commit)
 docs/HANDOFF.md
+
+# ループの作業ファイル
+.dev-flow/
