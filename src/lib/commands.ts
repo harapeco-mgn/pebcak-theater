@@ -66,6 +66,7 @@ export const commands: Record<string, CommandResult> = {
       '  time            — PEBCAK time',
       '  sl              — 🚂 (ls のタイポでも発動)',
       '  cat             — 🐱',
+      '  vim             — 抜け出せるかな？',
       '  matrix          — doya-face mode',
       '  clear           — clear terminal',
       '  twitter / x     — PEBKAC度をツイート',
@@ -252,6 +253,39 @@ commands['docker stop'] = {
     '(run dcu to bring them back)',
   ],
 }
+
+// vim: 開いたはいいが終了方法が分からない、の再現。実際には何も開かない
+commands['vim'] = {
+  lines: [
+    '~',
+    '~ VIM - Vi IMproved',
+    '~ type :q<Enter> to exit',
+    '~',
+    '-- INSERT --',
+    'exit',
+    'quit',
+    'how do i get out of here',
+    '^C',
+    'Type :qa! and press <Enter> to abandon all changes and exit Vim',
+    ':wq',
+    'E32: No file name',
+    ':q',
+    'E37: No write since last change (add ! to override)',
+    '(3 時間後)',
+    'Google: "how to exit vim" 約 2,890,000 件',
+    '→ 諦めてターミナルごと閉じた。どや顔は維持 ✓',
+  ],
+}
+commands['vi'] = commands['vim']
+commands['nvim'] = commands['vim']
+
+// vim の癖でシェルに :q を打ってしまったとき
+const vimHabit: CommandResult = {
+  lines: ['もう vim の外です。落ち着いて。'],
+}
+commands[':q'] = vimHabit
+commands[':q!'] = vimHabit
+commands[':wq'] = vimHabit
 
 commands['claude'] = {
   lines: ['ggrks (ググれカス)'],
