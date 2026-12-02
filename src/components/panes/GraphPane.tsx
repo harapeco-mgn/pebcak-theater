@@ -178,8 +178,9 @@ export default function GraphPane() {
         )}
       </div>
       <div className="flex-1 overflow-y-auto min-h-0 border-t border-green-900 mt-1 pt-1">
+        {/* whitespace-pre-wrap: 行頭・行中の連続空白を畳まない（help の桁揃えや cowsay / cat の AA のため）。幅が足りなければ折り返す */}
         {cmdLines.map((line, i) => (
-          <div key={i} className={line.startsWith('$ ') ? 'text-green-500' : 'text-green-300'}>{line}</div>
+          <div key={i} className={`whitespace-pre-wrap ${line.startsWith('$ ') ? 'text-green-500' : 'text-green-300'}`}>{line}</div>
         ))}
         <div ref={cmdBottomRef} />
       </div>
