@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useRef, useEffect, KeyboardEvent } from 'react'
-import { commands, unknownCommand, getFortune, CommandResult } from '@/lib/commands'
+import { getFortune, CommandResult, resolveCommand } from '@/lib/commands'
 import { deployLog } from '@/lib/deployLog'
 import { coffeeLog } from '@/lib/coffeeLog'
 import { npmInstallLog } from '@/lib/npmInstallLog'
@@ -157,7 +157,7 @@ export default function Terminal({ bootLines, isBooting }: Props) {
       return
     }
 
-    const result: CommandResult = commands[cmd] ?? unknownCommand(cmd)
+    const result: CommandResult = resolveCommand(cmd)
     setHistory(prev => [
       ...prev,
       { type: 'input', text: cmd },

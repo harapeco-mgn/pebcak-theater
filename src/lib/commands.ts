@@ -260,3 +260,10 @@ commands['claude'] = {
 export const unknownCommand = (cmd: string): CommandResult => ({
   lines: [`zsh: command not found: ${cmd}`, `  → 'help' で使えるコマンド一覧を確認できます`],
 })
+
+// commands は素のオブジェクトなので、`constructor` や `__proto__` などの
+// プロトタイプ由来の名前を拾わないよう、自前のキーだけを解決対象にする。
+// コマンドを引くときは commands[cmd] を直接使わず、必ずこの関数を通す。
+export function resolveCommand(cmd: string): CommandResult {
+  return Object.hasOwn(commands, cmd) ? commands[cmd] : unknownCommand(cmd)
+}
