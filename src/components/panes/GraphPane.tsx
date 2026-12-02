@@ -63,7 +63,7 @@ export default function GraphPane() {
   // 演出中（coffee・deploy 等のアニメーション = isAnimating）と sl 中（isSl）が該当し、
   // 入力欄の disabled・Enter の受付・フォーカス復帰・アイドル判定・入力欄の見た目はすべてこれを参照する
   const isInputDisabled = isAnimating || isSl
-  // 演出の実行中はアイドル判定を止める
+  // 入力できない間（演出中・sl 中）はアイドル判定を止める
   const isIdle = useIdle(IDLE_TIMEOUT_MS, !isInputDisabled)
 
   useEffect(() => {
