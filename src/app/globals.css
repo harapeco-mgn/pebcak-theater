@@ -20,9 +20,11 @@ html {
 }
 
 /*
- * ページ全体の背景色・文字色・フォントはここで一元管理する。
- * @layer の外にあるため Tailwind のユーティリティより優先される（layout.tsx の
- * body に bg-* / text-* / font-* を付けても効かない）。変えるときはここを直す。
+ * この body の background / color / font-family は @layer の外にあるため、
+ * Tailwind のユーティリティ（bg-* / text-<色> / font-<ファミリ>）では上書きできない
+ * （bg-black! のような important 修飾子付きは除く。layer 内の !important は
+ * layer 外の通常の宣言に勝つ）。text-sm・text-center・font-bold など、
+ * この 3 つ以外のプロパティを指定するユーティリティは body に付けても効く。
  */
 body {
   background: var(--background);
