@@ -75,16 +75,17 @@ export default function GraphPane() {
 
   useEffect(() => { cmdInputRef.current?.focus() }, [])
 
-  // 演出中は入力欄が disabled になりフォーカスが外れる。
+  // 演出中（isAnimating）と sl 中（isSl）は入力欄が disabled になりフォーカスが外れる。
   // disabled が外れた後（＝ commit 後の effect）でないと focus() が効かないので、
-  // isAnimating が true → false に変わったここで戻す
-  const wasAnimatingRef = useRef(false)
+  // フォーカスはここ 1 か所で、disabled の条件が true → false に変わったときに戻す
+  const isInputDisabled = isAnimating || isSl
+  const wasDisabledRef = useRef(false)
   useEffect(() => {
-    if (wasAnimatingRef.current && !isAnimating) {
+    if (wasDisabledRef.current && !isInputDisabled) {
       cmdInputRef.current?.focus({ preventScroll: true })
     }
-    wasAnimatingRef.current = isAnimating
-  }, [isAnimating])
+    wasDisabledRef.current = isInputDisabled
+  }, [isInputDisabled])
 
   useEffect(() => {
     cmdBottomRef.current?.scrollIntoView()
@@ -155,7 +156,7 @@ export default function GraphPane() {
   return (
     <>
     {isIdle && <IdleOverlay />}
-    {isSl && <SlPane onDone={() => { setIsSl(false); cmdInputRef.current?.focus() }} />}
+    {isSl && <SlPane onDone={() => setIsSl(false)} />}
     <div
       className="bg-black font-mono text-xs p-2 border border-green-900 flex flex-col overflow-hidden cursor-text"
       onMouseDown={(e) => { e.preventDefault(); cmdInputRef.current?.focus() }}
@@ -195,7 +196,7 @@ export default function GraphPane() {
           value={cmdInput}
           onChange={e => setCmdInput(e.target.value)}
           onKeyDown={handleCmdKeyDown}
-          disabled={isAnimating || isSl}
+          disabled={isInputDisabled}
           placeholder={isAnimating ? 'running...' : "type 'help' + Enter"}
           aria-label="command input"
         />
