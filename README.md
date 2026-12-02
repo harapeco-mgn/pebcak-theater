@@ -38,6 +38,10 @@
 | `cowsay` | 🐄 |
 | `sl` | 🚂 機関車アニメ（`ls` のタイポでも発動） |
 | `vim` | 開いたら最後、終了方法が分からない（`vi` / `nvim` でも発動） |
+| `mode` | 演出モード一覧（今のモードに `*`） |
+| `mode cafe` / `mode meeting` | ☕ カフェ / 🎧 会議中モード（右下のログの色と内容が変わる） |
+| `mode panic` | 🚨 障害対応モード（赤系の `incident.log` が速く流れる。点滅なし） |
+| `mode normal` | 通常モードに戻す |
 | `twitter` / `x` | PEBKAC度を X でシェア |
 | `claude` | ggrks |
 | `clear` | 画面クリア |

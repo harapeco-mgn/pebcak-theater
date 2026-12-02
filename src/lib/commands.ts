@@ -71,6 +71,7 @@ export const commands: Record<string, CommandResult> = {
       '  mode            — 演出モード一覧（今のモードに *）',
       '  mode cafe       — ☕ カフェモード（ログが琥珀色に）',
       '  mode meeting    — 🎧 会議中モード（ログが青系に）',
+      '  mode panic      — 🚨 障害対応モード（ログが赤系で速く流れる）',
       '  mode normal     — 通常モードに戻す',
       '  clear           — clear terminal',
       '  twitter / x     — PEBKAC度をツイート',
