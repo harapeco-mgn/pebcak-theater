@@ -66,7 +66,12 @@ export const commands: Record<string, CommandResult> = {
       '  time            — PEBCAK time',
       '  sl              — 🚂 (ls のタイポでも発動)',
       '  cat             — 🐱',
+      '  vim             — 抜け出せるかな？',
       '  matrix          — doya-face mode',
+      '  mode            — 演出モード一覧（今のモードに *）',
+      '  mode cafe       — ☕ カフェモード（ログが琥珀色に）',
+      '  mode meeting    — 🎧 会議中モード（ログが青系に）',
+      '  mode normal     — 通常モードに戻す',
       '  clear           — clear terminal',
       '  twitter / x     — PEBKAC度をツイート',
       '── Docker ──────────────────────',
@@ -253,6 +258,39 @@ commands['docker stop'] = {
   ],
 }
 
+// vim: 開いたはいいが終了方法が分からない、の再現。実際には何も開かない
+commands['vim'] = {
+  lines: [
+    '~',
+    '~ VIM - Vi IMproved',
+    '~ type :q<Enter> to exit',
+    '~',
+    '-- INSERT --',
+    'exit',
+    'quit',
+    'how do i get out of here',
+    '^C',
+    'Type :qa! and press <Enter> to abandon all changes and exit Vim',
+    ':wq',
+    'E32: No file name',
+    ':q',
+    'E37: No write since last change (add ! to override)',
+    '(3 時間後)',
+    'Google: "how to exit vim" 約 2,890,000 件',
+    '→ 諦めてターミナルごと閉じた。どや顔は維持 ✓',
+  ],
+}
+commands['vi'] = commands['vim']
+commands['nvim'] = commands['vim']
+
+// vim の癖でシェルに :q を打ってしまったとき
+const vimHabit: CommandResult = {
+  lines: ['もう vim の外です。落ち着いて。'],
+}
+commands[':q'] = vimHabit
+commands[':q!'] = vimHabit
+commands[':wq'] = vimHabit
+
 commands['claude'] = {
   lines: ['ggrks (ググれカス)'],
 }
@@ -263,7 +301,13 @@ export const unknownCommand = (cmd: string): CommandResult => ({
 
 // commands は素のオブジェクトなので、`constructor` や `__proto__` などの
 // プロトタイプ由来の名前を拾わないよう、自前のキーだけを解決対象にする。
-// コマンドを引くときは commands[cmd] を直接使わず、必ずこの関数を通す。
+// コマンドを引くときは commands[cmd] を直接使わず、必ず findCommand / resolveCommand を通す。
+// findCommand: 自前のキーだけを返す(無ければ undefined)。`mode` など別の解決経路を後ろに足したいときに使う。
+export function findCommand(cmd: string): CommandResult | undefined {
+  return Object.hasOwn(commands, cmd) ? commands[cmd] : undefined
+}
+
+// resolveCommand: findCommand に加えて、見つからなければ unknownCommand を返す。
 export function resolveCommand(cmd: string): CommandResult {
-  return Object.hasOwn(commands, cmd) ? commands[cmd] : unknownCommand(cmd)
+  return findCommand(cmd) ?? unknownCommand(cmd)
 }

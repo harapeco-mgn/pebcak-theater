@@ -77,7 +77,8 @@ export default function CodePane() {
           return (
             <div key={idx} className="flex leading-5">
               <span className="text-green-900 mr-2 select-none w-4 text-right flex-shrink-0">{idx + 1}</span>
-              <span className={spec.color}>
+              {/* whitespace-pre: 行頭スペース(インデント)を畳まず、狭いペインでも折り返さない。はみ出しはペインの overflow-hidden で切る */}
+              <span className={`${spec.color} whitespace-pre`}>
                 {isLast ? text : spec.text}
                 {isLast && charCount <= CODE.length && (
                   <span className="animate-pulse text-green-400">█</span>

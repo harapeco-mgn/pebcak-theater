@@ -17,12 +17,14 @@ export default function FourPane() {
   return (
     <div className="fixed inset-0 bg-black flex flex-col">
       <div className="flex items-center px-3 py-0.5 border-b border-green-900 font-mono text-[10px] bg-black flex-shrink-0">
-        <span className="text-green-400">◉ PEBCAK-THEATER v1.0.0</span>
-        <span className="mx-2 text-green-900">|</span>
-        <span className="text-green-600">guest@cafe-hacker</span>
-        <span className="mx-2 text-green-900">|</span>
-        <span className="text-green-600">matrix mode</span>
-        <span className="ml-auto text-green-500">{time}</span>
+        <span className="flex-shrink-0 text-green-400">◉ PEBCAK-THEATER v1.0.0</span>
+        <span className="hidden sm:inline mx-2 text-green-900">|</span>
+        <span className="hidden sm:inline text-green-600">guest@cafe-hacker</span>
+        <span className="hidden sm:inline mx-2 text-green-900">|</span>
+        <span className="hidden sm:inline text-green-600">matrix mode</span>
+        <span className="flex-shrink-0 mx-2 text-green-900">|</span>
+        <span className="min-w-0 truncate text-green-300">↙ 左下の $ に入力 · help で一覧</span>
+        <span className="flex-shrink-0 ml-auto pl-2 text-green-500">{time}</span>
       </div>
       <div className="flex-1 grid grid-cols-2 grid-rows-2 gap-px min-h-0">
         <CodePane />

@@ -39,7 +39,8 @@ export default function Page() {
   if (!isBooting) {
     return (
       <div
-        className="h-screen flex flex-col items-center justify-center font-mono"
+        className="h-screen flex flex-col items-center justify-center font-mono cursor-pointer"
+        onClick={() => setShowMatrix(true)}
       >
         <div className="text-green-400 text-center leading-relaxed">
           <div className="text-3xl font-bold mb-2">PEBCAK Theater</div>
@@ -52,6 +53,9 @@ export default function Page() {
         </div>
         <div className="mt-8 text-green-400 animate-pulse text-base font-mono">
           guest@cafe-hacker:~$ Press [Enter] to engage matrix mode_
+        </div>
+        <div className="mt-3 px-4 text-green-700 text-xs font-mono text-center">
+          [Enter] / タップで起動 → 左下の <span className="text-green-400">$</span> にコマンド入力（まずは <span className="text-green-400">help</span>）
         </div>
       </div>
     )
