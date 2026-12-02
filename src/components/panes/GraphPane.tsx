@@ -163,7 +163,8 @@ export default function GraphPane() {
       <div className="flex items-center border-b border-green-900 pb-1 mb-0.5 flex-shrink-0">
         <span className="text-green-500 mr-1">◉</span>
         <span className="text-green-300 font-bold text-[10px]">sys.stats + shell</span>
-        <span className="ml-auto text-green-700 text-[10px]">UP {fmtUptime(uptime)}</span>
+        {/* 等幅だと狭い幅で見出しが折り返すので、「UP」は sm 以上でだけ出す */}
+        <span className="ml-auto text-green-700 text-[10px]"><span className="hidden sm:inline">UP </span>{fmtUptime(uptime)}</span>
       </div>
       <div className={`flex-shrink-0 ${mcolor(ci)}`}>CPU {String(ci).padStart(3)}% {hbar(cpu)} {cpuH.map(spark).join('')}</div>
       <div className={`flex-shrink-0 ${mcolor(mi)}`}>MEM {String(mi).padStart(3)}% {hbar(mem)} {memH.map(spark).join('')}</div>

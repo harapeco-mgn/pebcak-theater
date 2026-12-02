@@ -68,7 +68,8 @@ export default function CodePane() {
       <div className="flex items-center gap-2 mb-1 border-b border-green-900 pb-1">
         <span className="text-green-500 text-[10px]">◉</span>
         <span className="text-green-300 text-[10px] font-bold">pebcak-engine.ts</span>
-        <span className="ml-auto text-green-900 text-[10px]">TypeScript</span>
+        {/* 等幅だと狭い幅で見出しが折り返すので、言語名は sm 以上でだけ出す */}
+        <span className="hidden sm:inline ml-auto text-green-900 text-[10px]">TypeScript</span>
       </div>
       <div className="flex-1 overflow-hidden">
         {shownLines.map((text, idx) => {
