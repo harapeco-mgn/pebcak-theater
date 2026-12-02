@@ -1,16 +1,10 @@
 'use client'
 
 import { useState, useEffect, useRef } from 'react'
+import { MODE_THEMES, useThemeMode, type LogLevel } from '@/lib/themeMode'
 
 const LEVELS = ['INFO', 'WARN', 'ERROR', 'DEBUG'] as const
-type Level = typeof LEVELS[number]
-
-const COLORS: Record<Level, string> = {
-  INFO:  'text-green-400',
-  WARN:  'text-yellow-400',
-  ERROR: 'text-red-400',
-  DEBUG: 'text-blue-400',
-}
+type Level = LogLevel
 
 const MSGS = [
   'Request completed in 42ms',
@@ -74,48 +68,70 @@ const PEBCAK_MSGS: { level: Level; msg: string }[] = [
   { level: 'ERROR', msg: 'undefined is not a function (again)' },
 ]
 
-type LogEntry = { level: Level; msg: string; id: number; pebcak?: boolean }
+type LogEntry = { level: Level; msg: string; id: number; pebcak?: boolean; divider?: boolean }
 
 export default function LogPane() {
   const [logs, setLogs] = useState<LogEntry[]>([])
   const bottomRef = useRef<HTMLDivElement>(null)
   const countRef = useRef(0)
+  const mode = useThemeMode()
+  const prevModeRef = useRef(mode)
+  const theme = MODE_THEMES[mode]
 
   useEffect(() => {
+    const t = MODE_THEMES[mode]
+    const switched = prevModeRef.current !== mode
+    prevModeRef.current = mode
     let timer: ReturnType<typeof setTimeout>
     const add = () => {
       countRef.current++
       // every ~12 entries, inject a PEBCAK special message
       const isPebcak = countRef.current % 12 === 0
-      const entry: LogEntry = isPebcak
-        ? { ...PEBCAK_MSGS[Math.floor(Math.random() * PEBCAK_MSGS.length)], id: Date.now() + Math.random(), pebcak: true }
-        : {
-            level: LEVELS[Math.floor(Math.random() * LEVELS.length)],
-            msg: MSGS[Math.floor(Math.random() * MSGS.length)],
-            id: Date.now() + Math.random(),
-          }
+      const id = Date.now() + Math.random()
+      const entry: LogEntry = t.logs
+        ? { ...t.logs[Math.floor(Math.random() * t.logs.length)], id, pebcak: isPebcak }
+        : isPebcak
+          ? { ...PEBCAK_MSGS[Math.floor(Math.random() * PEBCAK_MSGS.length)], id, pebcak: true }
+          : {
+              level: LEVELS[Math.floor(Math.random() * LEVELS.length)],
+              msg: MSGS[Math.floor(Math.random() * MSGS.length)],
+              id,
+            }
       setLogs(prev => [...prev.slice(-40), entry])
-      timer = setTimeout(add, 50 + Math.random() * 100)
+      const [min, max] = t.delayRange
+      timer = setTimeout(add, min + Math.random() * (max - min))
     }
-    timer = setTimeout(add, 200)
+    const start = () => {
+      // モードを切り替えたら区切り線を 1 行入れて、流れが変わったことを分かりやすくする
+      if (switched) {
+        setLogs(prev => [...prev.slice(-40), { level: 'INFO', msg: `──── mode: ${mode} ────`, id: Date.now() + Math.random(), divider: true }])
+      }
+      add()
+    }
+    timer = setTimeout(start, 200)
     return () => clearTimeout(timer)
-  }, [])
+  }, [mode])
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView()
   }, [logs])
 
   return (
-    <div className="bg-black font-mono text-xs p-2 overflow-hidden border border-green-900 flex flex-col">
-      <div className="flex items-center border-b border-green-900 pb-1 mb-1">
-        <span className="text-green-500 mr-1">◉</span>
-        <span className="text-green-300 font-bold text-[10px]">system.log</span>
+    <div className={`bg-black font-mono text-xs p-2 overflow-hidden border ${theme.borderClass} flex flex-col`}>
+      <div className={`flex items-center border-b ${theme.borderClass} pb-1 mb-1`}>
+        <span className={`${theme.levelClasses.INFO} mr-1`}>◉</span>
+        <span className={`${theme.titleClass} font-bold text-[10px]`}>{theme.logTitle}</span>
+        {theme.badge && (
+          <span className={`ml-auto ${theme.titleClass} text-[10px] border ${theme.borderClass} px-1`}>{theme.badge}</span>
+        )}
       </div>
       <div className="overflow-y-auto flex-1">
-        {logs.map(({ level, msg, id, pebcak }) => (
+        {logs.map(({ level, msg, id, pebcak, divider }) => divider ? (
+          <div key={id} className={`${theme.titleClass} leading-4 text-center`}>{msg}</div>
+        ) : (
           <div key={id} className={`flex gap-1 leading-4 ${pebcak ? 'animate-pulse' : ''}`}>
-            <span className={`${COLORS[level]} w-14 flex-shrink-0`}>[{level}]</span>
-            <span className={pebcak ? 'text-yellow-200 truncate' : 'text-green-300 truncate'}>{msg}</span>
+            <span className={`${theme.levelClasses[level]} w-14 flex-shrink-0`}>[{level}]</span>
+            <span className={pebcak && !theme.logs ? 'text-yellow-200 truncate' : `${theme.textClass} truncate`}>{msg}</span>
           </div>
         ))}
         <div ref={bottomRef} />
