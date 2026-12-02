@@ -59,8 +59,12 @@ export default function GraphPane() {
   const [isSl, setIsSl] = useState(false)
   const cmdBottomRef = useRef<HTMLDivElement>(null)
   const cmdInputRef = useRef<HTMLInputElement>(null)
-  // 演出（sl / coffee・deploy 等のアニメーション）の実行中はアイドル判定を止める
-  const isIdle = useIdle(IDLE_TIMEOUT_MS, !isAnimating && !isSl)
+  // 「入力できない状態」の条件はここ 1 か所で決める。
+  // 演出中（coffee・deploy 等のアニメーション = isAnimating）と sl 中（isSl）が該当し、
+  // 入力欄の disabled・Enter の受付・フォーカス復帰・アイドル判定・入力欄の見た目はすべてこれを参照する
+  const isInputDisabled = isAnimating || isSl
+  // 演出の実行中はアイドル判定を止める
+  const isIdle = useIdle(IDLE_TIMEOUT_MS, !isInputDisabled)
 
   useEffect(() => {
     const mId = setInterval(() => {
@@ -75,10 +79,9 @@ export default function GraphPane() {
 
   useEffect(() => { cmdInputRef.current?.focus() }, [])
 
-  // 演出中（isAnimating）と sl 中（isSl）は入力欄が disabled になりフォーカスが外れる。
+  // 入力できない間（isInputDisabled）は入力欄が disabled になりフォーカスが外れる。
   // disabled が外れた後（＝ commit 後の effect）でないと focus() が効かないので、
   // フォーカスはここ 1 か所で、disabled の条件が true → false に変わったときに戻す
-  const isInputDisabled = isAnimating || isSl
   const wasDisabledRef = useRef(false)
   useEffect(() => {
     if (wasDisabledRef.current && !isInputDisabled) {
@@ -107,7 +110,7 @@ export default function GraphPane() {
   const handleCmdKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
     e.stopPropagation()
     if (e.key === 'Escape') { e.preventDefault(); return }
-    if (e.key !== 'Enter' || isAnimating) return
+    if (e.key !== 'Enter' || isInputDisabled) return
     const cmd = cmdInput.trim().toLowerCase()
     setCmdInput('')
     if (!cmd) return
@@ -190,10 +193,10 @@ export default function GraphPane() {
       </div>
       <div
         className={`flex-shrink-0 border mt-0.5 px-1 py-0.5 flex items-center gap-1 ${
-          isAnimating || isSl ? 'border-green-900' : 'border-green-500 bg-green-950/40'
+          isInputDisabled ? 'border-green-900' : 'border-green-500 bg-green-950/40'
         }`}
       >
-        <span className={isAnimating ? 'text-yellow-500' : 'text-green-300 font-bold'}>$</span>
+        <span className={isInputDisabled ? 'text-yellow-500' : 'text-green-300 font-bold'}>$</span>
         <input
           className="bg-transparent outline-none flex-1 min-w-0 text-green-400 caret-green-400 text-xs placeholder:text-green-700 disabled:opacity-40"
           ref={cmdInputRef}
@@ -201,10 +204,10 @@ export default function GraphPane() {
           onChange={e => setCmdInput(e.target.value)}
           onKeyDown={handleCmdKeyDown}
           disabled={isInputDisabled}
-          placeholder={isAnimating ? 'running...' : "type 'help' + Enter"}
+          placeholder={isInputDisabled ? 'running...' : "type 'help' + Enter"}
           aria-label="command input"
         />
-        {!cmdInput && !isAnimating && !isSl && (
+        {!cmdInput && !isInputDisabled && (
           <span className="flex-shrink-0 text-green-400 animate-pulse select-none">◀</span>
         )}
       </div>
