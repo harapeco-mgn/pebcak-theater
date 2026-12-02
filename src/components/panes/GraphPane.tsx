@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef, KeyboardEvent } from 'react'
 import { commands, unknownCommand, getFortune } from '@/lib/commands'
+import { runModeCommand } from '@/lib/themeMode'
 import { buildTweetText } from '@/lib/tweetText'
 import { coffeeLog } from '@/lib/coffeeLog'
 import { npmInstallLog } from '@/lib/npmInstallLog'
@@ -122,7 +123,7 @@ export default function GraphPane() {
     if (cmd === 'deploy') { runAnimation(deployLog, cmd); return }
     if (cmd === 'hack') { runAnimation(generateHackLog(), cmd); return }
 
-    const result = commands[cmd] ?? unknownCommand(cmd)
+    const result = commands[cmd] ?? runModeCommand(cmd) ?? unknownCommand(cmd)
     setCmdLines(prev => [...prev.slice(-30), `$ ${cmd}`, ...result.lines])
   }
 
