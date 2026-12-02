@@ -75,6 +75,17 @@ export default function GraphPane() {
 
   useEffect(() => { cmdInputRef.current?.focus() }, [])
 
+  // 演出中は入力欄が disabled になりフォーカスが外れる。
+  // disabled が外れた後（＝ commit 後の effect）でないと focus() が効かないので、
+  // isAnimating が true → false に変わったここで戻す
+  const wasAnimatingRef = useRef(false)
+  useEffect(() => {
+    if (wasAnimatingRef.current && !isAnimating) {
+      cmdInputRef.current?.focus({ preventScroll: true })
+    }
+    wasAnimatingRef.current = isAnimating
+  }, [isAnimating])
+
   useEffect(() => {
     cmdBottomRef.current?.scrollIntoView()
   }, [cmdLines])
