@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react'
 
 // 演出テーマ（mode コマンドで切り替える）。
 // モードを足すときは ThemeMode と MODE_THEMES に 1 エントリ追加するだけで済むようにしている。
+// （mode の一覧・エラー文言・help のモード行はここから導出される。README のコマンド表だけは手書きなので合わせて更新する）
 export type ThemeMode = 'normal' | 'cafe' | 'meeting' | 'panic'
 
 export type LogLevel = 'INFO' | 'WARN' | 'ERROR' | 'DEBUG'
@@ -9,6 +10,8 @@ export type LogLevel = 'INFO' | 'WARN' | 'ERROR' | 'DEBUG'
 export type ModeTheme = {
   /** mode 一覧に出す説明 */
   description: string
+  /** help の `mode <name>` 行に出す説明 */
+  helpDescription: string
   /** LogPane のヘッダに出すファイル名 */
   logTitle: string
   /** LogPane ヘッダ右側のバッジ（通常モードは無し） */
@@ -41,6 +44,7 @@ const DEFAULT_LEVEL_CLASSES: Record<LogLevel, string> = {
 export const MODE_THEMES: Record<ThemeMode, ModeTheme> = {
   normal: {
     description: 'いつもの PEBCAK',
+    helpDescription: '通常モードに戻す',
     logTitle: 'system.log',
     borderClass: 'border-green-900',
     titleClass: 'text-green-300',
@@ -52,6 +56,7 @@ export const MODE_THEMES: Record<ThemeMode, ModeTheme> = {
   },
   cafe: {
     description: 'カフェでどや顔（まったり琥珀色）',
+    helpDescription: '☕ カフェモード（ログが琥珀色に）',
     logTitle: 'cafe.log',
     badge: '☕ CAFE MODE',
     borderClass: 'border-amber-700',
@@ -85,6 +90,7 @@ export const MODE_THEMES: Record<ThemeMode, ModeTheme> = {
   },
   meeting: {
     description: '会議中でも働いてる感（落ち着いた青）',
+    helpDescription: '🎧 会議中モード（ログが青系に）',
     logTitle: 'meeting.log',
     badge: '🎧 IN A MEETING',
     borderClass: 'border-sky-800',
@@ -117,6 +123,7 @@ export const MODE_THEMES: Record<ThemeMode, ModeTheme> = {
   },
   panic: {
     description: '本番障害対応中っぽく（赤系・速い流れ）',
+    helpDescription: '🚨 障害対応モード（ログが赤系で速く流れる）',
     logTitle: 'incident.log',
     badge: '🚨 INCIDENT',
     borderClass: 'border-red-800',

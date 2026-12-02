@@ -1,3 +1,5 @@
+import { MODE_THEMES, THEME_MODES } from '@/lib/themeMode'
+
 export type CommandResult = {
   lines: string[]
 }
@@ -42,6 +44,19 @@ export function getFortune(): CommandResult {
   return { lines: fortune }
 }
 
+// help の 1 行。コマンド名を 16 桁で揃える（名前が長すぎても説明との間に空白を 1 つは入れる）
+const HELP_NAME_WIDTH = 16
+function helpLine(name: string, description: string): string {
+  return `  ${name.padEnd(HELP_NAME_WIDTH - 1)} — ${description}`
+}
+
+// help の `mode <name>` 行は MODE_THEMES から導出する（モードを足せば help に自動で載る）。
+// 並びは MODE_THEMES の定義順で、「元に戻す」normal だけ最後に回す。
+function modeHelpLines(): string[] {
+  const modes = [...THEME_MODES.filter(m => m !== 'normal'), 'normal' as const]
+  return modes.map(m => helpLine(`mode ${m}`, MODE_THEMES[m].helpDescription))
+}
+
 export const commands: Record<string, CommandResult> = {
   help: {
     lines: [
@@ -68,11 +83,8 @@ export const commands: Record<string, CommandResult> = {
       '  cat             — 🐱',
       '  vim             — 抜け出せるかな？',
       '  matrix          — doya-face mode',
-      '  mode            — 演出モード一覧（今のモードに *）',
-      '  mode cafe       — ☕ カフェモード（ログが琥珀色に）',
-      '  mode meeting    — 🎧 会議中モード（ログが青系に）',
-      '  mode panic      — 🚨 障害対応モード（ログが赤系で速く流れる）',
-      '  mode normal     — 通常モードに戻す',
+      helpLine('mode', '演出モード一覧（今のモードに *）'),
+      ...modeHelpLines(),
       '  clear           — clear terminal',
       '  twitter / x     — PEBKAC度をツイート',
       '── Docker ──────────────────────',
