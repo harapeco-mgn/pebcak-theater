@@ -129,7 +129,7 @@ export default function LogPane() {
         {logs.map(({ level, msg, id, pebcak, divider }) => divider ? (
           <div key={id} className={`${theme.titleClass} leading-4 text-center`}>{msg}</div>
         ) : (
-          <div key={id} className={`flex gap-1 leading-4 ${pebcak ? 'animate-pulse' : ''}`}>
+          <div key={id} className={`flex gap-1 leading-4 ${pebcak && !theme.noPulse ? 'animate-pulse' : ''}`}>
             <span className={`${theme.levelClasses[level]} w-14 flex-shrink-0`}>[{level}]</span>
             <span className={pebcak && !theme.logs ? 'text-yellow-200 truncate' : `${theme.textClass} truncate`}>{msg}</span>
           </div>

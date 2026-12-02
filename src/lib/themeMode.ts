@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react'
 
 // 演出テーマ（mode コマンドで切り替える）。
 // モードを足すときは ThemeMode と MODE_THEMES に 1 エントリ追加するだけで済むようにしている。
-export type ThemeMode = 'normal' | 'cafe' | 'meeting'
+export type ThemeMode = 'normal' | 'cafe' | 'meeting' | 'panic'
 
 export type LogLevel = 'INFO' | 'WARN' | 'ERROR' | 'DEBUG'
 
@@ -25,6 +25,8 @@ export type ModeTheme = {
   logs: { level: LogLevel; msg: string }[] | null
   /** 次のログまでの待ち時間 [最小, 最大] (ms) */
   delayRange: [number, number]
+  /** true なら強調行の点滅（animate-pulse）を使わない。光過敏への配慮が要るモード向け */
+  noPulse?: boolean
   /** 切り替え時にシェルへ出すメッセージ */
   switchMessage: string
 }
@@ -112,6 +114,44 @@ export const MODE_THEMES: Record<ThemeMode, ModeTheme> = {
     ],
     delayRange: [400, 900],
     switchMessage: '🎧 meeting モードに切り替えました（system.log が meeting.log に変わります）',
+  },
+  panic: {
+    description: '本番障害対応中っぽく（赤系・速い流れ）',
+    logTitle: 'incident.log',
+    badge: '🚨 INCIDENT',
+    borderClass: 'border-red-800',
+    titleClass: 'text-red-300',
+    textClass: 'text-red-100',
+    levelClasses: {
+      INFO: 'text-red-300',
+      WARN: 'text-orange-400',
+      ERROR: 'text-red-500',
+      DEBUG: 'text-stone-400',
+    },
+    logs: [
+      { level: 'ERROR', msg: 'PagerDuty: SEV1 発報 — オンコール担当を呼び出し中 📟' },
+      { level: 'ERROR', msg: 'Datadog: ダッシュボードが真っ赤' },
+      { level: 'ERROR', msg: '5xx rate: 38%（閾値 1%）' },
+      { level: 'ERROR', msg: 'p99 latency: 12,400ms' },
+      { level: 'ERROR', msg: 'DB connection pool exhausted (100/100)' },
+      { level: 'ERROR', msg: '「本番で直接 SQL 叩いた人います？」' },
+      { level: 'WARN', msg: 'Slack: @here #incident-war-room に招集' },
+      { level: 'WARN', msg: 'Slack: @you「今どういう状況ですか？」(5 件目)' },
+      { level: 'WARN', msg: 'rollback: v2.3.1 → v2.3.0 実行中...' },
+      { level: 'WARN', msg: 'ステータスページ: 「調査中」に更新' },
+      { level: 'WARN', msg: '障害対応ブリッジ: 参加者 14 人（発言者 1 人）' },
+      { level: 'WARN', msg: 'エラーバジェット: 残り -12%' },
+      { level: 'INFO', msg: 'オンコール: 起床確認 ✅（寝ぐせ付き）' },
+      { level: 'INFO', msg: 'kubectl rollout undo deployment/api' },
+      { level: 'INFO', msg: 'feature flag: new_checkout → OFF' },
+      { level: 'INFO', msg: 'git log: 直前のデプロイは金曜 18:59' },
+      { level: 'INFO', msg: 'hotfix: PR #911 LGTM（差分は見てない）' },
+      { level: 'DEBUG', msg: 'tail -f error.log | grep -v "known issue"' },
+      { level: 'DEBUG', msg: 'ポストモーテムの下書きを開いた（まだ早い）' },
+    ],
+    delayRange: [30, 100],
+    noPulse: true,
+    switchMessage: '🚨 panic モードに切り替えました（system.log が incident.log に変わります）',
   },
 }
 
