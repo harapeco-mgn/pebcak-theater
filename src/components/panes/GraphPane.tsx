@@ -44,7 +44,11 @@ export default function GraphPane() {
   const [doya, setDoya] = useState(0)
   const [uptime, setUptime] = useState(0)
   const [cmdInput, setCmdInput] = useState('')
-  const [cmdLines, setCmdLines] = useState<string[]>(['Type a command. Try: help'])
+  const [cmdLines, setCmdLines] = useState<string[]>([
+    'Welcome, guest@cafe-hacker ☕',
+    '↓ 下の $ にコマンドを入力して Enter',
+    '  まずは help でコマンド一覧',
+  ])
   const [isAnimating, setIsAnimating] = useState(false)
   const [isSl, setIsSl] = useState(false)
   const cmdBottomRef = useRef<HTMLDivElement>(null)
@@ -138,7 +142,7 @@ export default function GraphPane() {
     >
       <div className="flex items-center border-b border-green-900 pb-1 mb-0.5 flex-shrink-0">
         <span className="text-green-500 mr-1">◉</span>
-        <span className="text-green-300 font-bold text-[10px]">sys.stats</span>
+        <span className="text-green-300 font-bold text-[10px]">sys.stats + shell</span>
         <span className="ml-auto text-green-700 text-[10px]">UP {fmtUptime(uptime)}</span>
       </div>
       <div className={`flex-shrink-0 ${mcolor(ci)}`}>CPU {String(ci).padStart(3)}% {hbar(cpu)} {cpuH.map(spark).join('')}</div>
@@ -159,17 +163,25 @@ export default function GraphPane() {
         ))}
         <div ref={cmdBottomRef} />
       </div>
-      <div className="flex-shrink-0 border-t border-green-900 pt-0.5 flex items-center gap-1">
-        <span className={isAnimating ? 'text-yellow-500' : 'text-green-500'}>$</span>
+      <div
+        className={`flex-shrink-0 border mt-0.5 px-1 py-0.5 flex items-center gap-1 ${
+          isAnimating || isSl ? 'border-green-900' : 'border-green-500 bg-green-950/40'
+        }`}
+      >
+        <span className={isAnimating ? 'text-yellow-500' : 'text-green-300 font-bold'}>$</span>
         <input
-          className="bg-transparent outline-none flex-1 text-green-400 caret-green-400 text-xs disabled:opacity-40"
+          className="bg-transparent outline-none flex-1 min-w-0 text-green-400 caret-green-400 text-xs placeholder:text-green-700 disabled:opacity-40"
           ref={cmdInputRef}
           value={cmdInput}
           onChange={e => setCmdInput(e.target.value)}
           onKeyDown={handleCmdKeyDown}
           disabled={isAnimating || isSl}
-          placeholder={isAnimating ? 'running...' : 'command...'}
+          placeholder={isAnimating ? 'running...' : "type 'help' + Enter"}
+          aria-label="command input"
         />
+        {!cmdInput && !isAnimating && !isSl && (
+          <span className="flex-shrink-0 text-green-400 animate-pulse select-none">◀</span>
+        )}
       </div>
     </div>
     </>
