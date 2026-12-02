@@ -19,6 +19,11 @@ html {
   background: var(--background);
 }
 
+/*
+ * ページ全体の背景色・文字色・フォントはここで一元管理する。
+ * @layer の外にあるため Tailwind のユーティリティより優先される（layout.tsx の
+ * body に bg-* / text-* / font-* を付けても効かない）。変えるときはここを直す。
+ */
 body {
   background: var(--background);
   color: var(--foreground);
