@@ -44,9 +44,15 @@ export function getFortune(): CommandResult {
   return { lines: fortune }
 }
 
+// help に載せたコマンド名（Tab 補完の候補の元）。helpLine を通した名前がここに順に溜まる。
+// 'twitter / x' のように ' / ' で並べた別名は 1 つずつに分ける。
+// help に載せない隠しコマンド（vi・nvim・:q 系・claude など）は候補に出ない
+const helpNames: string[] = []
+
 // help の 1 行。コマンド名を 16 桁で揃える（名前が長すぎても説明との間に空白を 1 つは入れる）
 const HELP_NAME_WIDTH = 16
 function helpLine(name: string, description: string): string {
+  helpNames.push(...name.split(' / '))
   return `  ${name.padEnd(HELP_NAME_WIDTH - 1)} — ${description}`
 }
 
@@ -206,6 +212,10 @@ export const commands: Record<string, CommandResult> = {
     ],
   },
 }
+
+// help に載っているコマンド名（help の並び順・重複なし）。commands のキーに加えて、
+// GraphPane が専用に処理するもの（coffee・deploy・clear など）と `mode <name>`（MODE_THEMES 由来）を含む
+export const HELP_COMMAND_NAMES: readonly string[] = [...new Set(helpNames)]
 
 commands['cat resume.txt'] = commands['resume']
 
