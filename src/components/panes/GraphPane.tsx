@@ -15,6 +15,7 @@ import { useIdle } from '@/lib/useIdle'
 import { EMPTY_HISTORY, recordCommand, historyPrev, historyNext, stopBrowsing } from '@/lib/commandHistory'
 import { completeCommand } from '@/lib/completion'
 import { scrollToLatestOutput } from '@/lib/outputScroll'
+import { useIsNarrow } from '@/lib/viewport'
 
 // この時間だけ無操作が続くとアイドルモード（怪しいログのスクリーンセーバー）に入る
 const IDLE_TIMEOUT_MS = 30_000
@@ -71,6 +72,8 @@ export default function GraphPane() {
   const isInputDisabled = isAnimating || isSl
   // 入力できない間（演出中・sl 中）はアイドル判定を止める
   const isIdle = useIdle(IDLE_TIMEOUT_MS, !isInputDisabled)
+  // 幅 640px 未満（スマホ）はソフトキーボードに ↑ も Tab も無いことが多いので、placeholder で案内しない
+  const isNarrow = useIsNarrow()
 
   useEffect(() => {
     const mId = setInterval(() => {
@@ -223,14 +226,13 @@ export default function GraphPane() {
         )}
       </div>
       <div ref={cmdOutputRef} className="flex-1 overflow-y-auto min-h-0 border-t border-green-900 mt-1 pt-1">
-        {/* sm 以上は whitespace-pre-wrap で連続空白を畳まない（help の桁揃えや cowsay / cat の AA のため。幅が足りなければ折り返す）。
-            sm 未満はペインが約 24 文字幅で help（34 文字）も cowsay（28 文字）も収まらず、空白を保つと help が 1 項目 2 行に
-            崩れるので、従来どおり空白を畳む */}
+        {/* whitespace-pre-wrap で連続空白を畳まない（help の桁揃えや cowsay / cat の AA のため。幅が足りなければ折り返す）。
+            sm 未満もシェルは画面幅いっぱい（1 カラム、360px で約 47 文字）なので、help（34 文字）も cowsay（28 文字）も収まる */}
         {cmdLines.map((line, i) => (
           <div
             key={i}
             data-prompt={line.startsWith('$ ') ? '' : undefined}
-            className={`sm:whitespace-pre-wrap ${line.startsWith('$ ') ? 'text-green-500' : 'text-green-300'}`}
+            className={`whitespace-pre-wrap ${line.startsWith('$ ') ? 'text-green-500' : 'text-green-300'}`}
           >{line}</div>
         ))}
       </div>
@@ -241,13 +243,14 @@ export default function GraphPane() {
       >
         <span className={isInputDisabled ? 'text-yellow-500' : 'text-green-300 font-bold'}>$</span>
         <input
-          className="bg-transparent outline-none flex-1 min-w-0 text-green-400 caret-green-400 text-xs placeholder:text-green-700 disabled:opacity-40"
+          // sm 未満は 16px（iOS Safari は 16px 未満の入力欄にフォーカスすると画面を拡大し、入力欄や出力がずれる）
+          className="bg-transparent outline-none flex-1 min-w-0 text-green-400 caret-green-400 text-base sm:text-xs placeholder:text-green-700 disabled:opacity-40"
           ref={cmdInputRef}
           value={cmdInput}
           onChange={e => { setCmdInput(e.target.value); setHistory(stopBrowsing) }}
           onKeyDown={handleCmdKeyDown}
           disabled={isInputDisabled}
-          placeholder={isInputDisabled ? 'running...' : history.entries.length > 0 ? '↑ で履歴 / Tab で補完' : "type 'help' + Enter"}
+          placeholder={isInputDisabled ? 'running...' : history.entries.length > 0 && !isNarrow ? '↑ で履歴 / Tab で補完' : "type 'help' + Enter"}
           aria-label="command input"
         />
         {!cmdInput && !isInputDisabled && (

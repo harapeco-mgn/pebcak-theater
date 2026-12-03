@@ -55,7 +55,8 @@ export default function Page() {
           guest@cafe-hacker:~$ Press [Enter] to engage matrix mode_
         </div>
         <div className="mt-3 px-4 text-green-700 text-xs font-mono text-center">
-          [Enter] / タップで起動 → 左下の <span className="text-green-400">$</span> にコマンド入力（まずは <span className="text-green-400">help</span>）
+          {/* 幅 640px 未満の 1 カラム表示では、入力欄は左下ではなく画面の下端にある */}
+          [Enter] / タップで起動 → <span className="sm:hidden">下</span><span className="hidden sm:inline">左下</span>の <span className="text-green-400">$</span> にコマンド入力（まずは <span className="text-green-400">help</span>）
         </div>
       </div>
     )
