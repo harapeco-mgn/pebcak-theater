@@ -20,6 +20,7 @@ import { useIsNarrow } from '@/lib/viewport'
 import { appendLines, toOutputLines } from '@/lib/outputLines'
 import { INTERRUPT_LINE, scheduleTimeline, useEscapeToInterrupt, type TimedLine } from '@/lib/interrupt'
 import { useShotCommand } from '@/lib/shot'
+import { runAchievementsCommand, useAchievements } from '@/lib/useAchievements'
 
 // この時間だけ無操作が続くとアイドルモード（怪しいログのスクリーンセーバー）に入る
 const IDLE_TIMEOUT_MS = 30_000
@@ -114,8 +115,15 @@ export default function GraphPane() {
     setCmdLines(prev => appendLines(prev, keep, texts))
   }
 
+  // 実績。出来事を渡すと判定・保存し、新しく解除したら通知を 1 行追記する（演出中なら終わってから）。中身は useAchievements.ts
+  const recordAchievementEvent = useAchievements(appendOutput, isInputDisabled)
+
   // `shot`（画面を PNG で保存）。写す範囲は FourPane の外枠（<main>）。結果は画像化が終わってから追記する
-  const runShot = useShotCommand(appendOutput, () => cmdOutputRef.current?.closest('main') ?? null)
+  const runShot = useShotCommand(
+    appendOutput,
+    () => cmdOutputRef.current?.closest('main') ?? null,
+    () => recordAchievementEvent({ type: 'shot' }),
+  )
 
   // 演出中の予約（setTimeout）をまとめて取り消す関数。演出中でなければ null
   const cancelAnimationRef = useRef<(() => void) | null>(null)
@@ -148,6 +156,7 @@ export default function GraphPane() {
     }
     followTailRef.current = true
     appendOutput(50, INTERRUPT_LINE)
+    recordAchievementEvent({ type: 'interrupt' })
   }
   // アイドル判定は入力できない間は止まっているので、ここで受ける Esc とアイドルの解除は重ならない
   useEscapeToInterrupt(isInputDisabled, interrupt)
@@ -228,8 +237,9 @@ export default function GraphPane() {
     if (cmd === 'hack') { runAnimation(generateHackLog(), cmd); return }
     if (runShot(cmd)) return
 
-    const result = findCommand(cmd) ?? runModeCommand(cmd) ?? runFontCommand(cmd) ?? unknownCommand(cmd)
+    const result = findCommand(cmd) ?? runModeCommand(cmd) ?? runFontCommand(cmd) ?? runAchievementsCommand(cmd) ?? unknownCommand(cmd)
     appendOutput(30, `$ ${cmd}`, ...result.lines)
+    recordAchievementEvent({ type: 'command', cmd, lines: result.lines })
   }
 
   const ci = Math.round(cpu), mi = Math.round(mem), ni = Math.round(net)
