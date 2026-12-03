@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { didYouMeanLine, suggestCommands } from '@/lib/suggest'
 
 // 演出テーマ（mode コマンドで切り替える）。
 // モードを足すときは ThemeMode と MODE_THEMES に 1 エントリ追加するだけで済むようにしている。
@@ -207,8 +208,11 @@ export function runModeCommand(cmd: string): { lines: string[] } | null {
     }
   }
   if (rest.length > 0 || !isThemeMode(arg)) {
+    const name = [arg, ...rest].join(' ')
+    // モード名の打ち間違い（mode cafee）には、一覧の前に近いモードを出す
+    const hint = didYouMeanLine(suggestCommands(name, THEME_MODES), 'mode ')
     return {
-      lines: [`mode: unknown mode '${[arg, ...rest].join(' ')}'`, ...modeList()],
+      lines: [`mode: unknown mode '${name}'`, ...(hint ? [hint] : []), ...modeList()],
     }
   }
   if (arg === currentMode) {
