@@ -22,7 +22,7 @@
 3. 左下パネル（sys.stats）のコマンド欄でコマンドを叩く（幅 640px 未満のスマホでは、シェルが画面の下側いっぱいに出る 1 カラム表示。コード・ログ・matrix は上のタブで切り替え、選択中のタブをもう一度押すと畳める）
 4. まずは `help` を入力してみよう。コマンドのカテゴリが一覧で表示され、`help info` のように `help <カテゴリ>` で各カテゴリのコマンドが見られます（`Tab` で補完できます）。打ち間違えたときは、近いコマンドを「もしかして」で教えてくれます
 
-<!-- この表は手書き。コマンドは src/lib/commands.ts、演出モードは src/lib/themeMode.ts の MODE_THEMES、font は src/lib/fontSize.ts を変えたら合わせて更新する（help の中身は src/lib/help.ts のカテゴリ定義から、モード行は MODE_THEMES から自動生成される） -->
+<!-- この表は手書き。コマンドは src/lib/commands.ts、演出モードは src/lib/themeMode.ts の MODE_THEMES、font は src/lib/fontSize.ts、shot は src/lib/shot.ts を変えたら合わせて更新する（help の中身は src/lib/help.ts のカテゴリ定義から、モード行は MODE_THEMES から自動生成される） -->
 
 | コマンド | 動作 |
 | -------- | ---- |
@@ -49,6 +49,7 @@
 | `font +` / `font -` | シェルの文字を 1px ずつ大きく / 小さく（10〜16px。ブラウザに保存され、次に開いたときも同じサイズ） |
 | `font reset` | シェルの文字サイズを既定（12px）に戻す |
 | `twitter` / `x` | PEBKAC度を X でシェア |
+| `shot` | 今の画面を PNG で保存（`pebcak-theater-YYYYMMDD-HHMMSS.png`） |
 | `claude` | ggrks |
 | `clear` | 画面クリア |
 
@@ -57,6 +58,8 @@
 > 💾 `mode` と `font` の設定はブラウザ（localStorage）に保存されます。プライベートブラウズなどで保存できない環境では、毎回既定（`normal`・12px）で始まります。
 
 > ⏹ `coffee`・`deploy`・`npm install`・`sl` などの演出は、途中で `Esc` を押すと中断できます（出力に `^C` が出て、すぐ次のコマンドを打てます）。
+
+> 📸 `shot` の画像はブラウザの中だけで作ります（画面の内容をどこにも送りません）。写るのはアプリの画面だけで、ブラウザの URL バーやタブ、OS の通知は写りません。入力欄の文字と `shot` の行は写さないので、そのまま共有できます。X に画像を添付するには、保存した画像を投稿画面で選んでください。
 
 > ♿ シェルの出力はスクリーンリーダーで読み上げられます。OS の「視差効果を減らす / アニメーションを減らす」設定（`prefers-reduced-motion`）がオンのときは、点滅を止め、matrix とコードのタイピングを静止表示にし、右上のログをゆっくり流します（コマンドの演出はそのまま出ます）。
 
