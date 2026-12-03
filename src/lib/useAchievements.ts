@@ -3,6 +3,7 @@ import type { CommandResult } from '@/lib/commands'
 import { readSetting, writeSetting, SETTING_KEYS } from '@/lib/storage'
 import { getThemeMode } from '@/lib/themeMode'
 import { getFontSize } from '@/lib/fontSize'
+import { messages } from '@/lib/lang'
 import {
   EMPTY_ACHIEVEMENT_STATE,
   achievementListLines,
@@ -37,13 +38,14 @@ function saveState(state: AchievementState): void {
   writeSetting(SETTING_KEYS.achievements, serializeAchievementState(state))
 }
 
-const USAGE = '使い方: achievements（実績の一覧）'
-
 /** `achievements` を処理する。achievements コマンドでなければ null を返す（mode・font と同じ経路） */
 export function runAchievementsCommand(cmd: string): CommandResult | null {
   const [head, ...rest] = cmd.trim().toLowerCase().split(/\s+/)
   if (head !== 'achievements') return null
-  if (rest.length > 0) return { lines: [`achievements: unknown option '${rest.join(' ')}'`, USAGE] }
+  if (rest.length > 0) {
+    const m = messages()
+    return { lines: [m.achievements.unknown(rest.join(' ')), m.achievements.usage] }
+  }
   return { lines: achievementListLines(loadState()) }
 }
 

@@ -1,6 +1,8 @@
 import { useRef } from 'react'
 import { flushSync } from 'react-dom'
 import type { CommandResult } from '@/lib/commands'
+import type { ShotFailureReason } from '@/lib/i18n'
+import { messages } from '@/lib/lang'
 
 // `shot` コマンド: 今の画面（FourPane の外枠 = <main> の中身）を PNG にして保存する。
 // すべてブラウザ内で完結する（外部のサービスや自前のサーバへ画面の内容を送らない。新規の npm 依存も無い）。
@@ -19,11 +21,10 @@ import type { CommandResult } from '@/lib/commands'
 /** 画像化を待つ上限。これを過ぎたら失敗として出力し、後から画像ができても保存しない */
 const SHOT_TIMEOUT_MS = 20_000
 
-const USAGE = '使い方: shot（今の画面を PNG で保存）'
-
-/** 失敗の出力（読み上げられても意味が通る文にする） */
-export function shotFailureLine(reason: string): string {
-  return `shot: 保存に失敗しました (${reason})`
+/** 失敗の出力（読み上げられても意味が通る文にする。結果を出す時点の言語で） */
+export function shotFailureLine(reason: ShotFailureReason): string {
+  const { shot } = messages()
+  return shot.failed(shot.reasons[reason])
 }
 
 /** 保存するファイル名（ローカル時刻）。例: pebcak-theater-20261203-153012.png */
@@ -42,7 +43,8 @@ export function parseShotCommand(cmd: string): 'run' | CommandResult | null {
   const [head, ...rest] = cmd.trim().toLowerCase().split(/\s+/)
   if (head !== 'shot') return null
   if (rest.length === 0) return 'run'
-  return { lines: [`shot: unknown option '${rest.join(' ')}'`, USAGE] }
+  const { shot } = messages()
+  return { lines: [shot.unknown(rest.join(' ')), shot.usage] }
 }
 
 // ── 画面の複製（同期） ─────────────────────────────────────
@@ -197,12 +199,12 @@ function isOverlay(el: HTMLElement, canvas: HTMLCanvasElement): boolean {
 async function saveShot(snapshot: ShotSnapshot, fileName: string): Promise<{ line: string; ok: boolean }> {
   const controller = new AbortController()
   let timer: ReturnType<typeof setTimeout> | undefined
-  const failed = (reason: string) => ({ line: shotFailureLine(reason), ok: false })
+  const failed = (reason: ShotFailureReason) => ({ line: shotFailureLine(reason), ok: false })
   const timeout = new Promise<{ line: string; ok: boolean }>(resolve => {
     timer = setTimeout(() => {
       // 後から画像ができても保存しないよう、画像化の側に中止を伝える
       controller.abort()
-      resolve(failed('時間がかかりすぎたため中止しました'))
+      resolve(failed('timeout'))
     }, SHOT_TIMEOUT_MS)
   })
   const work = (async () => {
@@ -210,11 +212,11 @@ async function saveShot(snapshot: ShotSnapshot, fileName: string): Promise<{ lin
     try {
       render = await import('@/lib/shotRender')
     } catch {
-      return failed('画像化の処理を読み込めませんでした')
+      return failed('loadRenderer')
     }
     const result = await render.renderAndSave(snapshot, fileName, controller.signal)
-    return result.ok ? { line: `shot: ${fileName} を保存しました`, ok: true } : failed(result.reason)
-  })().catch(() => failed('予期しないエラーが起きました'))
+    return result.ok ? { line: messages().shot.saved(fileName), ok: true } : failed(result.reason)
+  })().catch(() => failed('unexpected'))
   try {
     return await Promise.race([work, timeout])
   } finally {
@@ -242,7 +244,7 @@ export function useShotCommand(
     if (parsed === null) return false
     if (parsed !== 'run') { append(30, `$ ${cmd}`, ...parsed.lines); return true }
     if (busyRef.current) {
-      append(30, `$ ${cmd}`, 'shot: 前の shot を保存しています。終わってからもう一度どうぞ')
+      append(30, `$ ${cmd}`, messages().shot.busy)
       return true
     }
 
@@ -254,7 +256,7 @@ export function useShotCommand(
       if (!root) throw new Error('no root')
       snapshot = takeShotSnapshot(root)
     } catch {
-      append(30, `$ ${cmd}`, shotFailureLine('画面を読み取れませんでした'))
+      append(30, `$ ${cmd}`, shotFailureLine('readScreen'))
       return true
     }
 

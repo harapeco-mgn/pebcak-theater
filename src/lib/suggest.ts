@@ -2,6 +2,9 @@
 // （未知コマンドは help.ts の HELP_COMMAND_NAMES、mode の引数は THEME_MODES を呼び出し側が渡す）。
 // 候補の探索は配列の走査だけで行い、オブジェクトのキー引きをしないので、constructor や __proto__ を入力しても落ちない。
 
+import { LANGS, MESSAGES } from '@/lib/i18n'
+import { messages } from '@/lib/lang'
+
 /** 候補として出す最大件数 */
 export const MAX_SUGGESTIONS = 3
 
@@ -66,15 +69,13 @@ export function suggestCommands(input: string, candidates: readonly string[]): s
   )].slice(0, MAX_SUGGESTIONS)
 }
 
-const DID_YOU_MEAN_PREFIX = '  → もしかして: '
-
-/** 候補を 1 行の案内にする（例: '  → もしかして: help'）。候補が無ければ null */
+/** 候補を今の言語の 1 行の案内にする（例: '  → もしかして: help'）。候補が無ければ null */
 export function didYouMeanLine(suggestions: readonly string[], prefix = ''): string | null {
   if (suggestions.length === 0) return null
-  return `${DID_YOU_MEAN_PREFIX}${suggestions.map(s => prefix + s).join(', ')}`
+  return `${messages().suggest.prefix}${suggestions.map(s => prefix + s).join(', ')}`
 }
 
-/** didYouMeanLine が作った行か（実績「もしかして」を見た、の判定に使う） */
+/** didYouMeanLine が作った行か（実績「もしかして」を見た、の判定に使う）。どの言語の行でも true（言語に依存しない） */
 export function isDidYouMeanLine(line: string): boolean {
-  return line.startsWith(DID_YOU_MEAN_PREFIX)
+  return LANGS.some(lang => line.startsWith(MESSAGES[lang].suggest.prefix))
 }

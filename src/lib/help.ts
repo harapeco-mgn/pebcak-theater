@@ -1,126 +1,129 @@
 import type { CommandResult } from '@/lib/commands'
-import { MODE_THEMES, THEME_MODES } from '@/lib/themeMode'
+import { THEME_MODES } from '@/lib/themeMode'
+import type { HelpCategoryName, HelpCommandName, Messages } from '@/lib/i18n'
 
 // help の中身。シェル領域は 11 行ほど（デスクトップ 1280x720）しか見えないので、`help` はカテゴリの一覧だけを出し、
 // 各カテゴリのコマンドは `help <カテゴリ>` で出す。どの出力も `$ help ...` の行を含めて 10 行以内に収める
 // （カテゴリが長くなったら分ける）。それより狭い画面では、出力の先頭から見えるよう outputScroll.ts がスクロールを合わせる。
-// help の各行と Tab 補完の候補（HELP_COMMAND_NAMES）は、どちらもこのファイルのデータから導出する。
-// コマンドを help に載せる（= 補完の候補にも入れる）ときは、どこかのカテゴリの entries に 1 行足す。
+// help の各行と Tab 補完の候補（HELP_COMMAND_NAMES）は、どちらもこのファイルのデータから導出する（説明の文言は i18n.ts の辞書）。
+// コマンドを help に載せる（= 補完の候補にも入れる）ときは、どこかのカテゴリの entries に 1 行足し、辞書の help.commands に説明を足す。
 // ここに無いコマンド（vi・nvim・:q 系・claude など）は隠しコマンドとして help にも候補にも出ない
 
-/** help の 1 項目。名前は ' / ' で別名を並べられる（'twitter / x'） */
-type HelpEntry = readonly [name: string, description: string]
+/** help の 1 項目。名前は ' / ' で別名を並べられる（'twitter / x'）。説明は言語ごとに辞書（i18n.ts）から引く */
+type HelpEntry = readonly [name: string, description: (m: Messages) => string]
 
 type HelpCategory = {
-  /** `help <name>` の <name> */
-  name: string
-  /** `help` の一覧に出す説明 */
-  summary: string
+  /** `help <name>` の <name>（`help` の一覧に出す説明は辞書の help.categories） */
+  name: HelpCategoryName
   entries: readonly HelpEntry[]
 }
 
-// `mode <name>` の項目は MODE_THEMES から導出する（モードを足せば help に自動で載る）。
+/** 辞書の help.commands に説明があるコマンド（名前は言語に依存しない） */
+function entry(name: HelpCommandName): HelpEntry {
+  return [name, m => m.help.commands[name]]
+}
+
+// `mode <name>` の項目は MODE_THEMES から導出する（モードを足せば help に自動で載る。説明は辞書の modes）。
 // 並びは MODE_THEMES の定義順で、「元に戻す」normal だけ最後に回す。
 function modeEntries(): HelpEntry[] {
   const modes = [...THEME_MODES.filter(m => m !== 'normal'), 'normal' as const]
-  return modes.map(m => [`mode ${m}`, MODE_THEMES[m].helpDescription])
+  return modes.map(mode => [`mode ${mode}`, m => m.modes[mode].helpDescription])
 }
 
 const HELP_CATEGORIES: readonly HelpCategory[] = [
   {
     name: 'info',
-    summary: 'me & system',
     entries: [
-      ['whoami', 'who are you?'],
-      ['skills', 'skill list'],
-      ['projects', 'project list'],
-      ['resume', 'cat resume.txt'],
-      ['uname', 'system info'],
-      ['uptime', 'system uptime'],
-      ['ps', 'process list'],
-      ['time', 'PEBCAK time'],
+      entry('whoami'),
+      entry('skills'),
+      entry('projects'),
+      entry('resume'),
+      entry('uname'),
+      entry('uptime'),
+      entry('ps'),
+      entry('time'),
     ],
   },
   {
     name: 'fun',
-    summary: 'jokes & AA',
     entries: [
-      ['fortune', 'words of wisdom'],
-      ['cowsay', 'moo'],
-      ['cat', '🐱'],
-      ['sudo', '(try it)'],
-      ['git blame', 'whose fault?'],
-      ['rm -rf /', 'careful...'],
-      ['vim', '抜け出せるかな？'],
-      ['matrix', 'doya-face mode'],
+      entry('fortune'),
+      entry('cowsay'),
+      entry('cat'),
+      entry('sudo'),
+      entry('git blame'),
+      entry('rm -rf /'),
+      entry('vim'),
+      entry('matrix'),
     ],
   },
   {
     // `$ help show` を含めて 8 行
     name: 'show',
-    summary: 'animations, shot & 実績',
     entries: [
-      ['coffee', '☕ essential'],
-      ['npm install', 'added 1337 pkgs'],
-      ['deploy', 'ship to prod'],
-      ['hack', 'hack the planet'],
-      ['sl', '🚂 (ls のタイポでも発動)'],
-      ['shot', '今の画面を PNG で保存'],
-      ['achievements', '実績の一覧（解除状況）'],
+      entry('coffee'),
+      entry('npm install'),
+      entry('deploy'),
+      entry('hack'),
+      entry('sl'),
+      entry('shot'),
+      entry('achievements'),
     ],
   },
   {
     // 見た目の設定（演出モードとシェルの文字サイズ）。どちらも localStorage に保存され、次に開いたときに復元される。
     // `$ help mode` を含めて 10 行ちょうど。モードを足すとあふれるので、そのときは font を別カテゴリに分ける
     name: 'mode',
-    summary: '演出モード・文字サイズ',
     entries: [
-      ['mode', '演出モード一覧（今のモードに *）'],
+      entry('mode'),
       ...modeEntries(),
-      ['font', '文字サイズ（今の値と使い方）'],
-      ['font +', '文字を大きく'],
-      ['font -', '文字を小さく'],
-      ['font reset', '文字サイズを既定に戻す'],
+      entry('font'),
+      entry('font +'),
+      entry('font -'),
+      entry('font reset'),
     ],
   },
   {
     name: 'docker',
-    summary: 'containers',
     entries: [
-      ['docker ps', 'containers'],
-      ['docker images', 'image list'],
-      ['docker logs', 'container logs'],
-      ['docker stop', 'stop all'],
-      ['dcu', 'compose up'],
+      entry('docker ps'),
+      entry('docker images'),
+      entry('docker logs'),
+      entry('docker stop'),
+      entry('dcu'),
     ],
   },
 ]
 
 // `help` の一覧。help 自身・各カテゴリ・カテゴリに属さない基本コマンドを並べる
 const HELP_SUMMARY: readonly HelpEntry[] = [
-  ['help', 'show this list'],
-  ...HELP_CATEGORIES.map((c): HelpEntry => [`help ${c.name}`, c.summary]),
-  ['clear', 'clear terminal'],
-  ['twitter / x', 'PEBKAC度をツイート'],
+  entry('help'),
+  ...HELP_CATEGORIES.map((c): HelpEntry => [`help ${c.name}`, m => m.help.categories[c.name]]),
+  entry('clear'),
+  entry('twitter / x'),
 ]
 
-// help の 1 行。コマンド名を 16 桁で揃える（名前が長すぎても説明との間に空白を 1 つは入れる）
+// help の 1 行。コマンド名を 16 桁で揃える（名前が長すぎても説明との間に空白を 1 つは入れる）。
+// 揃えるのは ASCII のコマンド名の部分だけなので、説明の言語・長さが変わっても「—」の位置は揃う
 const HELP_NAME_WIDTH = 16
-function helpLine([name, description]: HelpEntry): string {
-  return `  ${name.padEnd(HELP_NAME_WIDTH - 1)} — ${description}`
+function helpLine([name, description]: HelpEntry, m: Messages): string {
+  return `  ${name.padEnd(HELP_NAME_WIDTH - 1)} — ${description(m)}`
 }
 
-/** `help` と `help <カテゴリ>` の出力。commands にそのまま混ぜる */
-export const HELP_COMMANDS: Record<string, CommandResult> = {
+/** `help` と `help <カテゴリ>` の出力（実行したときの言語の辞書で作る）。commands にそのまま混ぜる */
+export const HELP_COMMANDS: Record<string, (m: Messages) => CommandResult> = {
   // 見出し行だけは文字列のまま、項目の行はすべて helpLine で桁を揃える
-  help: { lines: ['Available commands:', ...HELP_SUMMARY.map(helpLine)] },
-  ...Object.fromEntries(HELP_CATEGORIES.map(c => [`help ${c.name}`, { lines: c.entries.map(helpLine) }])),
+  help: m => ({ lines: [m.help.title, ...HELP_SUMMARY.map(e => helpLine(e, m))] }),
+  ...Object.fromEntries(
+    HELP_CATEGORIES.map(c => [`help ${c.name}`, (m: Messages) => ({ lines: c.entries.map(e => helpLine(e, m)) })]),
+  ),
 }
 
 /**
  * help に載っているコマンド名（Tab 補完の候補の元）。並びは `help` の一覧 → 各カテゴリの順で、重複なし。
  * commands のキーに加えて、GraphPane が専用に処理するもの（coffee・deploy・clear など）、
- * `mode <name>`（MODE_THEMES 由来）、`help <カテゴリ>` を含む。'twitter / x' は別名ごとに分ける
+ * `mode <name>`（MODE_THEMES 由来）、`help <カテゴリ>`、mode・font・lang のように別の経路で処理するものを含む。
+ * 'twitter / x' は別名ごとに分ける。コマンド名は言語に依存しない（表示言語を切り替えても変わらない）
  */
 export const HELP_COMMAND_NAMES: readonly string[] = [
   ...new Set(

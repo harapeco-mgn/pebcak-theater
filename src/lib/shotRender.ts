@@ -1,4 +1,5 @@
 import { SHOT_OVERLAY_ATTR, type ShotSnapshot } from '@/lib/shot'
+import type { ShotFailureReason } from '@/lib/i18n'
 
 // `shot` の画像化と保存。shot.ts から動的 import で読み込む（`shot` を使うまでダウンロードしない）。
 //
@@ -9,13 +10,18 @@ import { SHOT_OVERLAY_ATTR, type ShotSnapshot } from '@/lib/shot'
 // SVG を画像として読むときは外部のリソースを読まないので、フォント（Geist Mono）は自分のオリジンから取って
 // data URL に埋め込む。外部オリジンのフォントは取りに行かない（ページの外へ通信しない）。
 
-export type RenderResult = { ok: true } | { ok: false; reason: string }
+/** 失敗の理由はキーで返す（文言は shot.ts が今の言語の辞書から引く） */
+export type RenderResult = { ok: true } | { ok: false; reason: ShotFailureReason }
 
 /** 失敗の理由を持たせる例外（出力にはこの理由だけを出す） */
-class ShotError extends Error {}
+class ShotError extends Error {
+  constructor(readonly reason: ShotFailureReason) {
+    super(reason)
+  }
+}
 
 /** fn を実行し、失敗したら reason を理由にする */
-async function step<T>(reason: string, fn: () => T | Promise<T>): Promise<T> {
+async function step<T>(reason: ShotFailureReason, fn: () => T | Promise<T>): Promise<T> {
   try {
     return await fn()
   } catch (e) {
@@ -32,18 +38,18 @@ const MAX_SCALE = 2
 /** snapshot を PNG にして fileName で保存する。中止（signal）されたら保存しない。例外は投げない */
 export async function renderAndSave(snapshot: ShotSnapshot, fileName: string, signal: AbortSignal): Promise<RenderResult> {
   try {
-    const css = await step('ページの見た目（CSS）を読み取れませんでした', collectCss)
-    const page = await step('画面を画像にできませんでした', () => loadImage(buildSvg(snapshot, css, false)))
+    const css = await step('readCss', collectCss)
+    const page = await step('toImage', () => loadImage(buildSvg(snapshot, css, false)))
     const overlay = snapshot.hasOverlay && snapshot.canvases.length > 0
-      ? await step('画面を画像にできませんでした', () => loadImage(buildSvg(snapshot, css, true)))
+      ? await step('toImage', () => loadImage(buildSvg(snapshot, css, true)))
       : null
-    const canvas = await step('メモリが足りないか、画面が大きすぎます', () => draw(snapshot, page, overlay))
-    const blob = await step('PNG を作れませんでした', () => toPngBlob(canvas))
-    if (signal.aborted) return { ok: false, reason: '時間がかかりすぎたため中止しました' }
-    await step('ダウンロードを開始できませんでした', () => download(blob, fileName))
+    const canvas = await step('tooLarge', () => draw(snapshot, page, overlay))
+    const blob = await step('toPng', () => toPngBlob(canvas))
+    if (signal.aborted) return { ok: false, reason: 'timeout' }
+    await step('download', () => download(blob, fileName))
     return { ok: true }
   } catch (e) {
-    return { ok: false, reason: e instanceof ShotError ? e.message : '予期しないエラーが起きました' }
+    return { ok: false, reason: e instanceof ShotError ? e.reason : 'unexpected' }
   }
 }
 

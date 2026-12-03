@@ -21,6 +21,7 @@ import { appendLines, toOutputLines } from '@/lib/outputLines'
 import { INTERRUPT_LINE, scheduleTimeline, useEscapeToInterrupt, type TimedLine } from '@/lib/interrupt'
 import { useShotCommand } from '@/lib/shot'
 import { runAchievementsCommand, useAchievements } from '@/lib/useAchievements'
+import { useMessages } from '@/lib/lang'
 
 // この時間だけ無操作が続くとアイドルモード（怪しいログのスクリーンセーバー）に入る
 const IDLE_TIMEOUT_MS = 30_000
@@ -59,11 +60,9 @@ export default function GraphPane() {
   const [doya, setDoya] = useState(0)
   const [uptime, setUptime] = useState(0)
   const [cmdInput, setCmdInput] = useState('')
-  const [cmdLines, setCmdLines] = useState(() => toOutputLines([
-    'Welcome, guest@cafe-hacker ☕',
-    '↓ 下の $ にコマンドを入力して Enter',
-    '  まずは help でコマンド一覧',
-  ]))
+  // 文言は今の言語の辞書から引く（`lang en` / `lang ja` で切り替わる）。出力済みの行は訳し直さない（履歴として残す）
+  const m = useMessages()
+  const [cmdLines, setCmdLines] = useState(() => toOutputLines(m.shell.welcome))
   const [isAnimating, setIsAnimating] = useState(false)
   const [isSl, setIsSl] = useState(false)
   const [history, setHistory] = useState(EMPTY_HISTORY)
@@ -204,7 +203,7 @@ export default function GraphPane() {
 
     if (cmd === 'clear') { setCmdLines([]); return }
     if (cmd === 'matrix') {
-      appendOutput(30, `$ ${cmd}`, 'すでに matrix の中にいる 🟩')
+      appendOutput(30, `$ ${cmd}`, m.shell.alreadyInMatrix)
       return
     }
     if (cmd === 'time') {
@@ -217,7 +216,7 @@ export default function GraphPane() {
       const doya = fmtUptime(uptime)
       const text = buildTweetText(pebkac, doya)
       window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}`, '_blank')
-      appendOutput(30, `$ ${cmd}`, `PEBKAC度: ${pebkac}% / どや顔時間: ${doya} — ツイート 🐦`)
+      appendOutput(30, `$ ${cmd}`, m.shell.tweeted(pebkac, doya))
       return
     }
     if (cmd === 'fortune') {
@@ -267,7 +266,7 @@ export default function GraphPane() {
       <div className="flex-shrink-0 border-t border-green-900 mt-1 pt-1">
         <div className="text-green-700 text-[10px] mb-0.5">DOYA-FACE</div>
         {doyaDone ? (
-          <div className="text-yellow-300 animate-pulse motion-reduce:animate-none">{hbar(100, 14)} ナイスPEBCAK！</div>
+          <div className="text-yellow-300 animate-pulse motion-reduce:animate-none">{hbar(100, 14)} {m.shell.doyaDone}</div>
         ) : (
           <div className="text-green-400">{hbar(doya, 14)} {String(doya).padStart(3)}%</div>
         )}
@@ -312,7 +311,7 @@ export default function GraphPane() {
           onKeyDown={handleCmdKeyDown}
           disabled={isInputDisabled}
           // 演出中は Esc で中断できることを案内する（sm 未満はソフトキーボードに Esc が無いことが多いので出さない）
-          placeholder={isInputDisabled ? (isNarrow ? 'running...' : 'running... Esc で中断') : history.entries.length > 0 && !isNarrow ? '↑ で履歴 / Tab で補完' : "type 'help' + Enter"}
+          placeholder={isInputDisabled ? (isNarrow ? m.shell.placeholder.running : m.shell.placeholder.runningEsc) : history.entries.length > 0 && !isNarrow ? m.shell.placeholder.history : m.shell.placeholder.idle}
           aria-label="command input"
         />
         {!cmdInput && !isInputDisabled && (

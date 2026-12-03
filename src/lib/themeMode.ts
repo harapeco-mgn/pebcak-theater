@@ -1,19 +1,17 @@
 import { useSyncExternalStore } from 'react'
 import { didYouMeanLine, suggestCommands } from '@/lib/suggest'
 import { readSetting, writeSetting, SETTING_KEYS } from '@/lib/storage'
+import { messages } from '@/lib/lang'
 
 // 演出テーマ（mode コマンドで切り替える）。
 // モードを足すときは ThemeMode と MODE_THEMES に 1 エントリ追加するだけで済むようにしている。
-// （mode の一覧・エラー文言・help のモード行はここから導出される。README のコマンド表だけは手書きなので合わせて更新する）
+// （mode の一覧・エラー文言・help のモード行はここから導出される。README のコマンド表だけは手書きなので合わせて更新する）。
+// 説明・help の行・切り替えのメッセージの文言は辞書（i18n.ts の modes）に ja・en の両方で足す（足りなければ tsc で落ちる）
 export type ThemeMode = 'normal' | 'cafe' | 'meeting' | 'panic'
 
 export type LogLevel = 'INFO' | 'WARN' | 'ERROR' | 'DEBUG'
 
 export type ModeTheme = {
-  /** mode 一覧に出す説明 */
-  description: string
-  /** help の `mode <name>` 行に出す説明 */
-  helpDescription: string
   /** LogPane のヘッダに出すファイル名 */
   logTitle: string
   /** LogPane ヘッダ右側のバッジ（通常モードは無し） */
@@ -32,8 +30,6 @@ export type ModeTheme = {
   delayRange: [number, number]
   /** true なら強調行の点滅（animate-pulse）を使わない。光過敏への配慮が要るモード向け */
   noPulse?: boolean
-  /** 切り替え時にシェルへ出すメッセージ */
-  switchMessage: string
 }
 
 const DEFAULT_LEVEL_CLASSES: Record<LogLevel, string> = {
@@ -45,8 +41,6 @@ const DEFAULT_LEVEL_CLASSES: Record<LogLevel, string> = {
 
 export const MODE_THEMES: Record<ThemeMode, ModeTheme> = {
   normal: {
-    description: 'いつもの PEBCAK',
-    helpDescription: '通常モードに戻す',
     logTitle: 'system.log',
     borderClass: 'border-green-900',
     titleClass: 'text-green-300',
@@ -54,11 +48,8 @@ export const MODE_THEMES: Record<ThemeMode, ModeTheme> = {
     levelClasses: DEFAULT_LEVEL_CLASSES,
     logs: null,
     delayRange: [50, 150],
-    switchMessage: '通常モードに戻りました',
   },
   cafe: {
-    description: 'カフェでどや顔（まったり琥珀色）',
-    helpDescription: '☕ カフェモード（ログが琥珀色に）',
     logTitle: 'cafe.log',
     badge: '☕ CAFE MODE',
     borderClass: 'border-amber-700',
@@ -88,11 +79,8 @@ export const MODE_THEMES: Record<ThemeMode, ModeTheme> = {
       { level: 'ERROR', msg: '店員さんと目が合った（作業中のふり続行）' },
     ],
     delayRange: [250, 600],
-    switchMessage: '☕ cafe モードに切り替えました（system.log が cafe.log に変わります）',
   },
   meeting: {
-    description: '会議中でも働いてる感（落ち着いた青）',
-    helpDescription: '🎧 会議中モード（ログが青系に）',
     logTitle: 'meeting.log',
     badge: '🎧 IN A MEETING',
     borderClass: 'border-sky-800',
@@ -121,11 +109,8 @@ export const MODE_THEMES: Record<ThemeMode, ModeTheme> = {
       { level: 'ERROR', msg: '「その件、ちょっと今いいですか」を受信' },
     ],
     delayRange: [400, 900],
-    switchMessage: '🎧 meeting モードに切り替えました（system.log が meeting.log に変わります）',
   },
   panic: {
-    description: '本番障害対応中っぽく（赤系・速い流れ）',
-    helpDescription: '🚨 障害対応モード（ログが赤系で速く流れる）',
     logTitle: 'incident.log',
     badge: '🚨 INCIDENT',
     borderClass: 'border-red-800',
@@ -160,7 +145,6 @@ export const MODE_THEMES: Record<ThemeMode, ModeTheme> = {
     ],
     delayRange: [30, 100],
     noPulse: true,
-    switchMessage: '🚨 panic モードに切り替えました（system.log が incident.log に変わります）',
   },
 }
 
@@ -217,7 +201,8 @@ export function useThemeMode(): ThemeMode {
 // ── mode コマンド ─────────────────────────────────────────
 function modeList(): string[] {
   const current = getThemeMode()
-  return THEME_MODES.map(m => `  ${m === current ? '*' : ' '} ${m.padEnd(8)} — ${MODE_THEMES[m].description}`)
+  const { modes } = messages()
+  return THEME_MODES.map(m => `  ${m === current ? '*' : ' '} ${m.padEnd(8)} — ${modes[m].description}`)
 }
 
 /** `mode` / `mode <name>` を処理する。mode コマンドでなければ null を返す */
@@ -225,9 +210,10 @@ export function runModeCommand(cmd: string): { lines: string[] } | null {
   const [head, arg, ...rest] = cmd.trim().split(/\s+/)
   if (head !== 'mode') return null
 
+  const m = messages()
   if (!arg) {
     return {
-      lines: [`current mode: ${getThemeMode()}`, ...modeList(), '使い方: mode <name>（mode normal で元に戻る）'],
+      lines: [m.mode.current(getThemeMode()), ...modeList(), m.mode.usage],
     }
   }
   if (rest.length > 0 || !isThemeMode(arg)) {
@@ -235,14 +221,14 @@ export function runModeCommand(cmd: string): { lines: string[] } | null {
     // モード名の打ち間違い（mode cafee）には、一覧の前に近いモードを出す
     const hint = didYouMeanLine(suggestCommands(name, THEME_MODES), 'mode ')
     return {
-      lines: [`mode: unknown mode '${name}'`, ...(hint ? [hint] : []), ...modeList()],
+      lines: [m.mode.unknown(name), ...(hint ? [hint] : []), ...modeList()],
     }
   }
   if (arg === getThemeMode()) {
-    return { lines: [`すでに ${arg} モードです`] }
+    return { lines: [m.mode.already(arg)] }
   }
   setThemeMode(arg)
-  const lines = [MODE_THEMES[arg].switchMessage]
-  if (arg !== 'normal') lines.push('戻すには: mode normal')
+  const lines = [m.modes[arg].switchMessage]
+  if (arg !== 'normal') lines.push(m.mode.howToReset)
   return { lines }
 }

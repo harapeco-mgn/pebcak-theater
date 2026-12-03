@@ -3,9 +3,13 @@ import { HELP_COMMAND_NAMES } from '@/lib/help'
 import { isDidYouMeanLine } from '@/lib/suggest'
 import { THEME_MODES, parseThemeMode, type ThemeMode } from '@/lib/themeMode'
 import { FONT_SIZE_MAX, FONT_SIZE_MIN } from '@/lib/fontSize'
+import { messages } from '@/lib/lang'
+import type { Messages } from '@/lib/i18n'
 
 // 実績（アチーブメント）。定義はデータとしてここに置き、`achievements` の一覧・解除の判定・保存値の検証は
-// すべてこの定義から導出する（実績を足すときは ACHIEVEMENTS に 1 件足すだけ）。
+// すべてこの定義から導出する（実績を足すときは AchievementId と ACHIEVEMENTS に 1 件足し、名前と説明を辞書
+// i18n.ts の achievements.items に ja・en の両方で足す。足りなければ tsc で落ちる）。
+// id・条件・件数は言語に依存しない（保存値の検証も id だけで行う）。名前と説明だけを表示のときに今の言語の辞書から引く。
 // このファイルは純関数だけを置く。保存（localStorage）と出力への通知は useAchievements.ts が受け持つ。
 //
 // 実績の数は 8 個まで: `achievements` の出力は `$ achievements` + 見出し + 1 行 1 実績 なので、
@@ -29,31 +33,45 @@ export type AchievementCondition =
   /** 演出（coffee・deploy・sl など）を Esc で中断した */
   | { type: 'interrupt' }
 
+/** 実績の id（保存値に入る。言語に依存しない） */
+export type AchievementId =
+  | 'first-help'
+  | 'did-you-mean'
+  | 'hidden-command'
+  | 'all-modes'
+  | 'font-max'
+  | 'font-min'
+  | 'shot'
+  | 'interrupt'
+
 export type Achievement = {
-  id: string
-  /** 名前と説明は通知・一覧でそのまま読み上げられる（aria-live）。記号だけの名前にしない */
-  name: string
-  description: string
+  /** 名前と説明は辞書（i18n.ts の achievements.items[id]）にある */
+  id: AchievementId
   condition: AchievementCondition
   /** 隠し実績。未解除の間は一覧で名前と説明を ??? にする（ネタバレ防止） */
   secret?: boolean
 }
 
 export const ACHIEVEMENTS: readonly Achievement[] = [
-  { id: 'first-help', name: 'はじめの一歩', description: 'help を開いた', condition: { type: 'command', names: ['help'] } },
-  { id: 'did-you-mean', name: '惜しい！', description: '打ち間違いに「もしかして」が出た', condition: { type: 'didYouMean' } },
-  { id: 'hidden-command', name: '隠し扉', description: 'help に無いコマンドを見つけた', condition: { type: 'hiddenCommand' }, secret: true },
-  { id: 'all-modes', name: '早着替え', description: '演出モードを全部試した', condition: { type: 'allModes' } },
-  { id: 'font-max', name: '特大フォント', description: '文字サイズを最大にした', condition: { type: 'fontSize', edge: 'max' } },
-  { id: 'font-min', name: '極小フォント', description: '文字サイズを最小にした', condition: { type: 'fontSize', edge: 'min' } },
-  { id: 'shot', name: '記念撮影', description: 'shot で画面を保存した', condition: { type: 'shot' } },
-  { id: 'interrupt', name: '途中下車', description: '演出を Esc で止めた', condition: { type: 'interrupt' } },
+  { id: 'first-help', condition: { type: 'command', names: ['help'] } },
+  { id: 'did-you-mean', condition: { type: 'didYouMean' } },
+  { id: 'hidden-command', condition: { type: 'hiddenCommand' }, secret: true },
+  { id: 'all-modes', condition: { type: 'allModes' } },
+  { id: 'font-max', condition: { type: 'fontSize', edge: 'max' } },
+  { id: 'font-min', condition: { type: 'fontSize', edge: 'min' } },
+  { id: 'shot', condition: { type: 'shot' } },
+  { id: 'interrupt', condition: { type: 'interrupt' } },
 ]
+
+/** 実績の名前と説明（m の言語で）。通知・一覧でそのまま読み上げられる（aria-live） */
+export function achievementText(a: Achievement, m: Messages = messages()): { name: string; description: string } {
+  return m.achievements.items[a.id]
+}
 
 // ── 状態（保存する中身） ──────────────────────────────────
 
 /** 解除済みの実績 1 件。at は解除した日時（ISO 8601） */
-export type UnlockedAchievement = { id: string; at: string }
+export type UnlockedAchievement = { id: AchievementId; at: string }
 
 export type AchievementState = {
   /** 解除済みの実績（解除した順、id の重複なし） */
@@ -65,7 +83,7 @@ export type AchievementState = {
 export const EMPTY_ACHIEVEMENT_STATE: AchievementState = { unlocked: [], modes: [] }
 
 // id の照合は定義の配列の走査で行う（オブジェクトのキー引きをしないので、'constructor' や '__proto__' は一致しない）
-function isKnownId(id: string): boolean {
+function isKnownId(id: string): id is AchievementId {
   return ACHIEVEMENTS.some(a => a.id === id)
 }
 
@@ -192,28 +210,29 @@ export function applyAchievementFacts(
 // ── 出力 ──────────────────────────────────────────────
 
 /**
- * 解除の通知（1 行）。同時に解除した実績は 1 行にまとめる。出力欄は aria-live なので、
+ * 解除の通知（1 行。解除したときの言語で）。同時に解除した実績は 1 行にまとめる。出力欄は aria-live なので、
  * 読み上げても意味が通る文にする（「🏆」は「トロフィー」と読まれる）
  */
-export function achievementNotice(unlocked: readonly Achievement[]): string {
-  return `🏆 実績解除: ${unlocked.map(a => a.name).join('、')}（一覧は achievements）`
+export function achievementNotice(unlocked: readonly Achievement[], m: Messages = messages()): string {
+  return m.achievements.notice(unlocked.map(a => achievementText(a, m).name))
 }
 
 const SECRET_MASK = '???'
 
 /**
- * `achievements` の出力（見出し + 1 行 1 実績）。未解除の隠し実績は名前と説明を ??? にする。
- * 印は ASCII の [x] / [ ] で揃える（名前・説明は日本語で幅が揃わないので、桁は揃えない）
+ * `achievements` の出力（見出し + 1 行 1 実績。行数は言語に依存しない）。未解除の隠し実績は名前と説明を ??? にする。
+ * 印は ASCII の [x] / [ ] で揃える（名前・説明は日本語だと幅が揃わないので、どの言語でも桁は揃えない）
  */
-export function achievementListLines(state: AchievementState): string[] {
+export function achievementListLines(state: AchievementState, m: Messages = messages()): string[] {
   const done = ACHIEVEMENTS.filter(a => isUnlocked(state, a.id)).length
   const hasHidden = ACHIEVEMENTS.some(a => a.secret && !isUnlocked(state, a.id))
   return [
-    `実績 ${done}/${ACHIEVEMENTS.length} 解除${hasHidden ? `（${SECRET_MASK} は隠し実績）` : ''}`,
+    m.achievements.summary(done, ACHIEVEMENTS.length, hasHidden ? SECRET_MASK : null),
     ...ACHIEVEMENTS.map(a => {
       const unlocked = isUnlocked(state, a.id)
       const masked = a.secret && !unlocked
-      return `  ${unlocked ? '[x]' : '[ ]'} ${masked ? SECRET_MASK : a.name} — ${masked ? SECRET_MASK : a.description}`
+      const { name, description } = achievementText(a, m)
+      return `  ${unlocked ? '[x]' : '[ ]'} ${masked ? SECRET_MASK : name} — ${masked ? SECRET_MASK : description}`
     }),
   ]
 }
