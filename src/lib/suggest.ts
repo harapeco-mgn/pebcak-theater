@@ -66,8 +66,15 @@ export function suggestCommands(input: string, candidates: readonly string[]): s
   )].slice(0, MAX_SUGGESTIONS)
 }
 
+const DID_YOU_MEAN_PREFIX = '  → もしかして: '
+
 /** 候補を 1 行の案内にする（例: '  → もしかして: help'）。候補が無ければ null */
 export function didYouMeanLine(suggestions: readonly string[], prefix = ''): string | null {
   if (suggestions.length === 0) return null
-  return `  → もしかして: ${suggestions.map(s => prefix + s).join(', ')}`
+  return `${DID_YOU_MEAN_PREFIX}${suggestions.map(s => prefix + s).join(', ')}`
+}
+
+/** didYouMeanLine が作った行か（実績「もしかして」を見た、の判定に使う） */
+export function isDidYouMeanLine(line: string): boolean {
+  return line.startsWith(DID_YOU_MEAN_PREFIX)
 }
