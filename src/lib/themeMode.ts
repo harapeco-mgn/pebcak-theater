@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { didYouMeanLine, suggestCommands } from '@/lib/suggest'
+import { readSetting, writeSetting, SETTING_KEYS } from '@/lib/storage'
 
 // 演出テーマ（mode コマンドで切り替える）。
 // モードを足すときは ThemeMode と MODE_THEMES に 1 エントリ追加するだけで済むようにしている。
@@ -165,21 +166,42 @@ export const MODE_THEMES: Record<ThemeMode, ModeTheme> = {
 
 export const THEME_MODES = Object.keys(MODE_THEMES) as ThemeMode[]
 
+// 自前のキーだけをモードとみなす（'constructor' や '__proto__' のような Object のプロトタイプの名前は弾く）
 function isThemeMode(v: string): v is ThemeMode {
-  return (THEME_MODES as string[]).includes(v)
+  return Object.hasOwn(MODE_THEMES, v)
 }
 
+/** 保存値（文字列）をモードとして読む。MODE_THEMES に無い値（改ざん・消したモードの名前など）は undefined */
+export function parseThemeMode(raw: string): ThemeMode | undefined {
+  return isThemeMode(raw) ? raw : undefined
+}
+
+export const DEFAULT_THEME_MODE: ThemeMode = 'normal'
+
 // ── 現在のモード（ペインをまたいで共有する小さなストア） ──────────
-let currentMode: ThemeMode = 'normal'
+// 選んだモードは localStorage に保存し、次に開いたときに復元する。
+// 復元はクライアントで最初にモードを読んだとき（getThemeMode の初回）に同期的に行う。
+// モードを使う画面（FourPane 以下）は Enter / タップの後にクライアントだけでマウントされるので、
+// その最初の描画から保存したモードで出る（normal で描いてから切り替わるちらつき・LogPane の区切り線が出ない）。
+// サーバでは保存値を読めないので常に normal（getServerSnapshot も normal）。
+// null は「まだ保存値を読んでいない」
+let currentMode: ThemeMode | null = null
 const listeners = new Set<() => void>()
 
 export function getThemeMode(): ThemeMode {
+  if (currentMode === null) {
+    // サーバでは読み込み済みにしない（ブラウザで最初に読んだときに復元する）
+    if (typeof window === 'undefined') return DEFAULT_THEME_MODE
+    currentMode = readSetting(SETTING_KEYS.mode, parseThemeMode) ?? DEFAULT_THEME_MODE
+  }
   return currentMode
 }
 
+/** モードを切り替えて保存する（normal に戻したときも保存する）。保存できなくても切り替えはする */
 export function setThemeMode(mode: ThemeMode): void {
-  if (mode === currentMode) return
+  if (mode === getThemeMode()) return
   currentMode = mode
+  writeSetting(SETTING_KEYS.mode, mode)
   listeners.forEach(l => l())
 }
 
@@ -189,12 +211,13 @@ function subscribe(listener: () => void): () => void {
 }
 
 export function useThemeMode(): ThemeMode {
-  return useSyncExternalStore(subscribe, getThemeMode, () => 'normal')
+  return useSyncExternalStore(subscribe, getThemeMode, () => DEFAULT_THEME_MODE)
 }
 
 // ── mode コマンド ─────────────────────────────────────────
 function modeList(): string[] {
-  return THEME_MODES.map(m => `  ${m === currentMode ? '*' : ' '} ${m.padEnd(8)} — ${MODE_THEMES[m].description}`)
+  const current = getThemeMode()
+  return THEME_MODES.map(m => `  ${m === current ? '*' : ' '} ${m.padEnd(8)} — ${MODE_THEMES[m].description}`)
 }
 
 /** `mode` / `mode <name>` を処理する。mode コマンドでなければ null を返す */
@@ -204,7 +227,7 @@ export function runModeCommand(cmd: string): { lines: string[] } | null {
 
   if (!arg) {
     return {
-      lines: [`current mode: ${currentMode}`, ...modeList(), '使い方: mode <name>（mode normal で元に戻る）'],
+      lines: [`current mode: ${getThemeMode()}`, ...modeList(), '使い方: mode <name>（mode normal で元に戻る）'],
     }
   }
   if (rest.length > 0 || !isThemeMode(arg)) {
@@ -215,7 +238,7 @@ export function runModeCommand(cmd: string): { lines: string[] } | null {
       lines: [`mode: unknown mode '${name}'`, ...(hint ? [hint] : []), ...modeList()],
     }
   }
-  if (arg === currentMode) {
+  if (arg === getThemeMode()) {
     return { lines: [`すでに ${arg} モードです`] }
   }
   setThemeMode(arg)
