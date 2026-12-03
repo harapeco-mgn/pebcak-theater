@@ -56,8 +56,9 @@ const HELP_CATEGORIES: readonly HelpCategory[] = [
     ],
   },
   {
+    // `$ help show` を含めて 8 行
     name: 'show',
-    summary: 'animations & shot',
+    summary: 'animations, shot & 実績',
     entries: [
       ['coffee', '☕ essential'],
       ['npm install', 'added 1337 pkgs'],
@@ -65,6 +66,7 @@ const HELP_CATEGORIES: readonly HelpCategory[] = [
       ['hack', 'hack the planet'],
       ['sl', '🚂 (ls のタイポでも発動)'],
       ['shot', '今の画面を PNG で保存'],
+      ['achievements', '実績の一覧（解除状況）'],
     ],
   },
   {

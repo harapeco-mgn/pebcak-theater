@@ -1,4 +1,4 @@
-// 設定（演出モード・フォントサイズ）をブラウザの localStorage に保存・復元する。
+// 設定（演出モード・フォントサイズ）と実績の解除状況をブラウザの localStorage に保存・復元する。
 // localStorage は使えないことがある（サーバ・プライベートモード・容量超過・Cookie を禁止したときに
 // window.localStorage の getter 自体が例外を投げるブラウザ）。どの場合も例外を外に出さず、
 // 読めなければ undefined（＝呼び出し側の既定値）、書けなければ false を返す。
@@ -9,6 +9,8 @@ const KEY_PREFIX = 'pebcak-theater:'
 export const SETTING_KEYS = {
   mode: `${KEY_PREFIX}mode`,
   fontSize: `${KEY_PREFIX}fontSize`,
+  /** 実績（解除済みの id と日時・体験したモード）の JSON。中身は achievements.ts */
+  achievements: `${KEY_PREFIX}achievements`,
 } as const
 
 function getStorage(): Storage | null {

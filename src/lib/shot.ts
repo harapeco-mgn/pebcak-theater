@@ -193,15 +193,16 @@ function isOverlay(el: HTMLElement, canvas: HTMLCanvasElement): boolean {
 
 // ── 画像化と保存（非同期） ──────────────────────────────────
 
-/** snapshot を PNG にして保存し、出力に出す 1 行を返す。失敗しても例外は投げない */
-async function saveShot(snapshot: ShotSnapshot, fileName: string): Promise<string> {
+/** snapshot を PNG にして保存し、出力に出す 1 行と保存できたか（ok）を返す。失敗しても例外は投げない */
+async function saveShot(snapshot: ShotSnapshot, fileName: string): Promise<{ line: string; ok: boolean }> {
   const controller = new AbortController()
   let timer: ReturnType<typeof setTimeout> | undefined
-  const timeout = new Promise<string>(resolve => {
+  const failed = (reason: string) => ({ line: shotFailureLine(reason), ok: false })
+  const timeout = new Promise<{ line: string; ok: boolean }>(resolve => {
     timer = setTimeout(() => {
       // 後から画像ができても保存しないよう、画像化の側に中止を伝える
       controller.abort()
-      resolve(shotFailureLine('時間がかかりすぎたため中止しました'))
+      resolve(failed('時間がかかりすぎたため中止しました'))
     }, SHOT_TIMEOUT_MS)
   })
   const work = (async () => {
@@ -209,11 +210,11 @@ async function saveShot(snapshot: ShotSnapshot, fileName: string): Promise<strin
     try {
       render = await import('@/lib/shotRender')
     } catch {
-      return shotFailureLine('画像化の処理を読み込めませんでした')
+      return failed('画像化の処理を読み込めませんでした')
     }
     const result = await render.renderAndSave(snapshot, fileName, controller.signal)
-    return result.ok ? `shot: ${fileName} を保存しました` : shotFailureLine(result.reason)
-  })().catch(() => shotFailureLine('予期しないエラーが起きました'))
+    return result.ok ? { line: `shot: ${fileName} を保存しました`, ok: true } : failed(result.reason)
+  })().catch(() => failed('予期しないエラーが起きました'))
   try {
     return await Promise.race([work, timeout])
   } finally {
@@ -225,11 +226,13 @@ async function saveShot(snapshot: ShotSnapshot, fileName: string): Promise<strin
  * `shot` を処理する関数を返す（GraphPane 用）。shot コマンドだったら処理して true、そうでなければ false。
  * append は出力欄の末尾 keep 行を残して追記する関数（GraphPane の appendOutput）。
  * getRoot は写す範囲（FourPane の <main>）を返す。
+ * onSaved は保存できたときに、結果の行を出力した後で呼ぶ（実績の判定用）。
  * 呼ぶ前に入力欄を空にする setState を済ませておくこと（ここで flushSync して、空になった画面を写す）
  */
 export function useShotCommand(
   append: (keep: number, ...texts: string[]) => void,
   getRoot: () => HTMLElement | null,
+  onSaved?: () => void,
 ): (cmd: string) => boolean {
   // 画像化の最中か。二重に実行させない（入力は止めない。画面は複製済みなので、続けて打ったコマンドは写らない）
   const busyRef = useRef(false)
@@ -257,9 +260,10 @@ export function useShotCommand(
 
     append(30, `$ ${cmd}`)
     busyRef.current = true
-    void saveShot(snapshot, shotFileName(new Date())).then(line => {
+    void saveShot(snapshot, shotFileName(new Date())).then(({ line, ok }) => {
       busyRef.current = false
       append(50, line)
+      if (ok) onSaved?.()
     })
     return true
   }
