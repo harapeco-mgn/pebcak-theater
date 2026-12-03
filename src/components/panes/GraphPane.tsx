@@ -14,6 +14,7 @@ import IdleOverlay from '@/components/panes/IdleOverlay'
 import { useIdle } from '@/lib/useIdle'
 import { EMPTY_HISTORY, recordCommand, historyPrev, historyNext, stopBrowsing } from '@/lib/commandHistory'
 import { completeCommand } from '@/lib/completion'
+import { scrollToLatestOutput } from '@/lib/outputScroll'
 
 // この時間だけ無操作が続くとアイドルモード（怪しいログのスクリーンセーバー）に入る
 const IDLE_TIMEOUT_MS = 30_000
@@ -60,7 +61,9 @@ export default function GraphPane() {
   const [isAnimating, setIsAnimating] = useState(false)
   const [isSl, setIsSl] = useState(false)
   const [history, setHistory] = useState(EMPTY_HISTORY)
-  const cmdBottomRef = useRef<HTMLDivElement>(null)
+  const cmdOutputRef = useRef<HTMLDivElement>(null)
+  // 出力欄を末尾に追従させるか（演出中だけ true。それ以外は長い出力の先頭が見える位置に止める）
+  const followTailRef = useRef(false)
   const cmdInputRef = useRef<HTMLInputElement>(null)
   // 「入力できない状態」の条件はここ 1 か所で決める。
   // 演出中（coffee・deploy 等のアニメーション = isAnimating）と sl 中（isSl）が該当し、
@@ -94,11 +97,12 @@ export default function GraphPane() {
   }, [isInputDisabled])
 
   useEffect(() => {
-    cmdBottomRef.current?.scrollIntoView()
+    if (cmdOutputRef.current) scrollToLatestOutput(cmdOutputRef.current, followTailRef.current)
   }, [cmdLines])
 
   const runAnimation = (log: { text: string; delay: number }[], label: string) => {
     setIsAnimating(true)
+    followTailRef.current = true
     setCmdLines(prev => [...prev.slice(-50), `$ ${label}`])
     let accumulated = 0
     log.forEach(({ text, delay }) => {
@@ -133,6 +137,7 @@ export default function GraphPane() {
     setCmdInput(result.input)
     setHistory(stopBrowsing)
     if (result.kind === 'ambiguous') {
+      followTailRef.current = false
       setCmdLines(prev => [...prev.slice(-30), `$ ${cmdInput.trim()}`, ...result.candidates.map(c => `  ${c}`)])
     }
     return true
@@ -148,6 +153,7 @@ export default function GraphPane() {
     // 履歴には正規化後（Enter で実際に実行され、出力の `$ ...` に出る形）を残す。空は記録しない
     setHistory(h => recordCommand(h, cmd))
     if (!cmd) return
+    followTailRef.current = false
 
     if (cmd === 'clear') { setCmdLines([]); return }
     if (cmd === 'matrix') {
@@ -216,14 +222,17 @@ export default function GraphPane() {
           <div className="text-green-400">{hbar(doya, 14)} {String(doya).padStart(3)}%</div>
         )}
       </div>
-      <div className="flex-1 overflow-y-auto min-h-0 border-t border-green-900 mt-1 pt-1">
+      <div ref={cmdOutputRef} className="flex-1 overflow-y-auto min-h-0 border-t border-green-900 mt-1 pt-1">
         {/* sm 以上は whitespace-pre-wrap で連続空白を畳まない（help の桁揃えや cowsay / cat の AA のため。幅が足りなければ折り返す）。
             sm 未満はペインが約 24 文字幅で help（34 文字）も cowsay（28 文字）も収まらず、空白を保つと help が 1 項目 2 行に
             崩れるので、従来どおり空白を畳む */}
         {cmdLines.map((line, i) => (
-          <div key={i} className={`sm:whitespace-pre-wrap ${line.startsWith('$ ') ? 'text-green-500' : 'text-green-300'}`}>{line}</div>
+          <div
+            key={i}
+            data-prompt={line.startsWith('$ ') ? '' : undefined}
+            className={`sm:whitespace-pre-wrap ${line.startsWith('$ ') ? 'text-green-500' : 'text-green-300'}`}
+          >{line}</div>
         ))}
-        <div ref={cmdBottomRef} />
       </div>
       <div
         className={`flex-shrink-0 border mt-0.5 px-1 py-0.5 flex items-center gap-1 ${

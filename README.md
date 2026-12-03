@@ -20,13 +20,14 @@
 1. アクセスしてブートログが流れるのを眺める
 2. `Enter` で Matrix モードに突入
 3. 左下パネル（sys.stats）のコマンド欄でコマンドを叩く
-4. まずは `help` を入力してみよう。使えるコマンドが一覧で表示されます
+4. まずは `help` を入力してみよう。コマンドのカテゴリが一覧で表示され、`help info` のように `help <カテゴリ>` で各カテゴリのコマンドが見られます（`Tab` で補完できます）
 
-<!-- この表は手書き。コマンドは src/lib/commands.ts、演出モードは src/lib/themeMode.ts の MODE_THEMES を足したら合わせて更新する（help のモード行は MODE_THEMES から自動生成される） -->
+<!-- この表は手書き。コマンドは src/lib/commands.ts、演出モードは src/lib/themeMode.ts の MODE_THEMES を足したら合わせて更新する（help の中身は src/lib/help.ts のカテゴリ定義から、モード行は MODE_THEMES から自動生成される） -->
 
 | コマンド | 動作 |
 | -------- | ---- |
-| `help` | コマンド一覧 |
+| `help` | コマンドのカテゴリ一覧 |
+| `help <カテゴリ>` | カテゴリ内のコマンド一覧（カテゴリは `help` で表示） |
 | `whoami` | 自己紹介 |
 | `skills` | スキル一覧 |
 | `resume` | 職務経歴書（笑） |

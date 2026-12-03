@@ -1,4 +1,4 @@
-import { HELP_COMMAND_NAMES } from '@/lib/commands'
+import { HELP_COMMAND_NAMES } from '@/lib/help'
 
 // Tab 補完。候補は help に載っているコマンド名（HELP_COMMAND_NAMES）から導出し、ここでは一覧を持たない。
 // コマンドや mode を足して help に載れば、補完の候補にも自動で入る
