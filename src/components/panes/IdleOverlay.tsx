@@ -33,7 +33,7 @@ export default function IdleOverlay() {
       aria-live="off"
     >
       <div className="flex items-center px-3 py-1 border-b border-red-900 text-[10px] flex-shrink-0">
-        <span className="text-red-500 animate-pulse mr-2">●</span>
+        <span className="text-red-500 animate-pulse motion-reduce:animate-none mr-2">●</span>
         <span className="text-red-400 font-bold">doya_face_service</span>
         <span className="mx-2 text-red-900">|</span>
         <span className="text-yellow-400">screensaver: ACTIVE</span>
@@ -48,7 +48,7 @@ export default function IdleOverlay() {
           </div>
         ))}
       </div>
-      <div className="px-3 py-1 border-t border-green-900 text-[10px] text-green-700 flex-shrink-0 animate-pulse">
+      <div className="px-3 py-1 border-t border-green-900 text-[10px] text-green-700 flex-shrink-0 animate-pulse motion-reduce:animate-none">
         press any key or move the mouse to return_
       </div>
     </div>

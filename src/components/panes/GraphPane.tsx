@@ -16,6 +16,8 @@ import { EMPTY_HISTORY, recordCommand, historyPrev, historyNext, stopBrowsing } 
 import { completeCommand } from '@/lib/completion'
 import { scrollToLatestOutput } from '@/lib/outputScroll'
 import { useIsNarrow } from '@/lib/viewport'
+import { appendLines, toOutputLines } from '@/lib/outputLines'
+import { INTERRUPT_LINE, scheduleTimeline, useEscapeToInterrupt, type TimedLine } from '@/lib/interrupt'
 
 // この時間だけ無操作が続くとアイドルモード（怪しいログのスクリーンセーバー）に入る
 const IDLE_TIMEOUT_MS = 30_000
@@ -54,11 +56,11 @@ export default function GraphPane() {
   const [doya, setDoya] = useState(0)
   const [uptime, setUptime] = useState(0)
   const [cmdInput, setCmdInput] = useState('')
-  const [cmdLines, setCmdLines] = useState<string[]>([
+  const [cmdLines, setCmdLines] = useState(() => toOutputLines([
     'Welcome, guest@cafe-hacker ☕',
     '↓ 下の $ にコマンドを入力して Enter',
     '  まずは help でコマンド一覧',
-  ])
+  ]))
   const [isAnimating, setIsAnimating] = useState(false)
   const [isSl, setIsSl] = useState(false)
   const [history, setHistory] = useState(EMPTY_HISTORY)
@@ -103,19 +105,45 @@ export default function GraphPane() {
     if (cmdOutputRef.current) scrollToLatestOutput(cmdOutputRef.current, followTailRef.current)
   }, [cmdLines])
 
-  const runAnimation = (log: { text: string; delay: number }[], label: string) => {
+  // 出力欄の末尾 keep 行を残して texts を追記する
+  const appendOutput = (keep: number, ...texts: string[]) => {
+    setCmdLines(prev => appendLines(prev, keep, texts))
+  }
+
+  // 演出中の予約（setTimeout）をまとめて取り消す関数。演出中でなければ null
+  const cancelAnimationRef = useRef<(() => void) | null>(null)
+  // GraphPane が外れたら、残っている予約も取り消す
+  useEffect(() => () => cancelAnimationRef.current?.(), [])
+
+  const runAnimation = (log: readonly TimedLine[], label: string) => {
     setIsAnimating(true)
     followTailRef.current = true
-    setCmdLines(prev => [...prev.slice(-50), `$ ${label}`])
-    let accumulated = 0
-    log.forEach(({ text, delay }) => {
-      accumulated += delay
-      setTimeout(() => {
-        setCmdLines(prev => [...prev.slice(-50), text])
-      }, accumulated)
-    })
-    setTimeout(() => setIsAnimating(false), accumulated + 300)
+    appendOutput(50, `$ ${label}`)
+    cancelAnimationRef.current = scheduleTimeline(
+      log,
+      text => appendOutput(50, text),
+      () => { cancelAnimationRef.current = null; setIsAnimating(false) },
+    )
   }
+
+  // Esc で演出・sl を中断する。予約を取り消して出力に ^C を足し、入力できる状態に戻す
+  // （フォーカスは上の isInputDisabled の true → false の effect で入力欄に戻る）
+  const interrupt = () => {
+    if (cancelAnimationRef.current) {
+      cancelAnimationRef.current()
+      cancelAnimationRef.current = null
+      setIsAnimating(false)
+    } else if (isSl) {
+      // SlPane は外れるときに requestAnimationFrame を止めるので、onDone は呼ばれない
+      setIsSl(false)
+    } else {
+      return
+    }
+    followTailRef.current = true
+    appendOutput(50, INTERRUPT_LINE)
+  }
+  // アイドル判定は入力できない間は止まっているので、ここで受ける Esc とアイドルの解除は重ならない
+  useEscapeToInterrupt(isInputDisabled, interrupt)
 
   // ↑ / ↓（履歴）と Tab（補完）。状態の計算は commandHistory / completion の純関数に任せる。
   // 処理したキーなら true（呼び出し側はそこで終える）
@@ -141,7 +169,7 @@ export default function GraphPane() {
     setHistory(stopBrowsing)
     if (result.kind === 'ambiguous') {
       followTailRef.current = false
-      setCmdLines(prev => [...prev.slice(-30), `$ ${cmdInput.trim()}`, ...result.candidates.map(c => `  ${c}`)])
+      appendOutput(30, `$ ${cmdInput.trim()}`, ...result.candidates.map(c => `  ${c}`))
     }
     return true
   }
@@ -160,12 +188,12 @@ export default function GraphPane() {
 
     if (cmd === 'clear') { setCmdLines([]); return }
     if (cmd === 'matrix') {
-      setCmdLines(prev => [...prev.slice(-30), `$ ${cmd}`, 'すでに matrix の中にいる 🟩'])
+      appendOutput(30, `$ ${cmd}`, 'すでに matrix の中にいる 🟩')
       return
     }
     if (cmd === 'time') {
       const jst = new Date().toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo', hour12: false })
-      setCmdLines(prev => [...prev.slice(-30), `$ ${cmd}`, jst + ' JST'])
+      appendOutput(30, `$ ${cmd}`, jst + ' JST')
       return
     }
     if (cmd === 'twitter' || cmd === 'x' || cmd === 'tweet') {
@@ -173,16 +201,16 @@ export default function GraphPane() {
       const doya = fmtUptime(uptime)
       const text = buildTweetText(pebkac, doya)
       window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}`, '_blank')
-      setCmdLines(prev => [...prev.slice(-30), `$ ${cmd}`, `PEBKAC度: ${pebkac}% / どや顔時間: ${doya} — ツイート 🐦`])
+      appendOutput(30, `$ ${cmd}`, `PEBKAC度: ${pebkac}% / どや顔時間: ${doya} — ツイート 🐦`)
       return
     }
     if (cmd === 'fortune') {
       const r = getFortune()
-      setCmdLines(prev => [...prev.slice(-30), `$ ${cmd}`, ...r.lines])
+      appendOutput(30, `$ ${cmd}`, ...r.lines)
       return
     }
     if (cmd === 'sl' || cmd === 'ls') {
-      setCmdLines(prev => [...prev.slice(-30), `$ ${cmd}`])
+      appendOutput(30, `$ ${cmd}`)
       setIsSl(true)
       return
     }
@@ -193,7 +221,7 @@ export default function GraphPane() {
     if (cmd === 'hack') { runAnimation(generateHackLog(), cmd); return }
 
     const result = findCommand(cmd) ?? runModeCommand(cmd) ?? unknownCommand(cmd)
-    setCmdLines(prev => [...prev.slice(-30), `$ ${cmd}`, ...result.lines])
+    appendOutput(30, `$ ${cmd}`, ...result.lines)
   }
 
   const ci = Math.round(cpu), mi = Math.round(mem), ni = Math.round(net)
@@ -216,24 +244,36 @@ export default function GraphPane() {
       <div className={`flex-shrink-0 ${mcolor(ci)}`}>CPU {String(ci).padStart(3)}% {hbar(cpu)} {cpuH.map(spark).join('')}</div>
       <div className={`flex-shrink-0 ${mcolor(mi)}`}>MEM {String(mi).padStart(3)}% {hbar(mem)} {memH.map(spark).join('')}</div>
       <div className={`flex-shrink-0 ${mcolor(ni)}`}>NET {String(ni).padStart(3)}% {hbar(net)} {netH.map(spark).join('')}</div>
-      {ci > 80 && <div className="flex-shrink-0 text-red-400 text-[10px] animate-pulse">⚠ HIGH LOAD DETECTED</div>}
+      {ci > 80 && <div className="flex-shrink-0 text-red-400 text-[10px] animate-pulse motion-reduce:animate-none">⚠ HIGH LOAD DETECTED</div>}
       <div className="flex-shrink-0 border-t border-green-900 mt-1 pt-1">
         <div className="text-green-700 text-[10px] mb-0.5">DOYA-FACE</div>
         {doyaDone ? (
-          <div className="text-yellow-300 animate-pulse">{hbar(100, 14)} ナイスPEBCAK！</div>
+          <div className="text-yellow-300 animate-pulse motion-reduce:animate-none">{hbar(100, 14)} ナイスPEBCAK！</div>
         ) : (
           <div className="text-green-400">{hbar(doya, 14)} {String(doya).padStart(3)}%</div>
         )}
       </div>
-      <div ref={cmdOutputRef} className="flex-1 overflow-y-auto min-h-0 border-t border-green-900 mt-1 pt-1">
+      {/* コマンドの出力はスクリーンリーダーに通知する（role="log" = aria-live="polite"）。
+          追加された行だけを読ませる（aria-atomic="false" / aria-relevant="additions"。clear で消えた行は読まない）。
+          演出中も 1 行ずつ読む（aria-busy で止めると、読み上げが演出の終わりまで遅れるか、読まれないことがある）。
+          長い演出は Esc で中断できる。上の CPU / MEM などの数値・グラフは毎秒変わるので live にしない */}
+      <div
+        ref={cmdOutputRef}
+        role="log"
+        aria-live="polite"
+        aria-atomic="false"
+        aria-relevant="additions"
+        aria-label="command output"
+        className="flex-1 overflow-y-auto min-h-0 border-t border-green-900 mt-1 pt-1"
+      >
         {/* whitespace-pre-wrap で連続空白を畳まない（help の桁揃えや cowsay / cat の AA のため。幅が足りなければ折り返す）。
             sm 未満もシェルは画面幅いっぱい（1 カラム、360px で約 47 文字）なので、help（34 文字）も cowsay（28 文字）も収まる */}
-        {cmdLines.map((line, i) => (
+        {cmdLines.map(({ id, text }) => (
           <div
-            key={i}
-            data-prompt={line.startsWith('$ ') ? '' : undefined}
-            className={`whitespace-pre-wrap ${line.startsWith('$ ') ? 'text-green-500' : 'text-green-300'}`}
-          >{line}</div>
+            key={id}
+            data-prompt={text.startsWith('$ ') ? '' : undefined}
+            className={`whitespace-pre-wrap ${text.startsWith('$ ') ? 'text-green-500' : 'text-green-300'}`}
+          >{text}</div>
         ))}
       </div>
       <div
@@ -250,11 +290,12 @@ export default function GraphPane() {
           onChange={e => { setCmdInput(e.target.value); setHistory(stopBrowsing) }}
           onKeyDown={handleCmdKeyDown}
           disabled={isInputDisabled}
-          placeholder={isInputDisabled ? 'running...' : history.entries.length > 0 && !isNarrow ? '↑ で履歴 / Tab で補完' : "type 'help' + Enter"}
+          // 演出中は Esc で中断できることを案内する（sm 未満はソフトキーボードに Esc が無いことが多いので出さない）
+          placeholder={isInputDisabled ? (isNarrow ? 'running...' : 'running... Esc で中断') : history.entries.length > 0 && !isNarrow ? '↑ で履歴 / Tab で補完' : "type 'help' + Enter"}
           aria-label="command input"
         />
         {!cmdInput && !isInputDisabled && (
-          <span className="flex-shrink-0 text-green-400 animate-pulse select-none">◀</span>
+          <span className="flex-shrink-0 text-green-400 animate-pulse motion-reduce:animate-none select-none" aria-hidden="true">◀</span>
         )}
       </div>
     </div>

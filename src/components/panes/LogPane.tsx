@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react'
 import { MODE_THEMES, useThemeMode, type LogLevel } from '@/lib/themeMode'
+import { REDUCED_MOTION_LOG_SLOWDOWN, usePrefersReducedMotion } from '@/lib/reducedMotion'
 
 const LEVELS = ['INFO', 'WARN', 'ERROR', 'DEBUG'] as const
 type Level = LogLevel
@@ -77,6 +78,8 @@ export default function LogPane() {
   const mode = useThemeMode()
   const prevModeRef = useRef(mode)
   const theme = MODE_THEMES[mode]
+  // reduced-motion のときはログの流れ（スクロール）を遅くする。止めはしない（ログが流れること自体がこのペインの中身）
+  const slowdown = usePrefersReducedMotion() ? REDUCED_MOTION_LOG_SLOWDOWN : 1
 
   useEffect(() => {
     const t = MODE_THEMES[mode]
@@ -99,7 +102,7 @@ export default function LogPane() {
             }
       setLogs(prev => [...prev.slice(-40), entry])
       const [min, max] = t.delayRange
-      timer = setTimeout(add, min + Math.random() * (max - min))
+      timer = setTimeout(add, (min + Math.random() * (max - min)) * slowdown)
     }
     const start = () => {
       // モードを切り替えたら区切り線を 1 行入れて、流れが変わったことを分かりやすくする
@@ -110,7 +113,7 @@ export default function LogPane() {
     }
     timer = setTimeout(start, 200)
     return () => clearTimeout(timer)
-  }, [mode])
+  }, [mode, slowdown])
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView()
@@ -130,7 +133,7 @@ export default function LogPane() {
         {logs.map(({ level, msg, id, pebcak, divider }) => divider ? (
           <div key={id} className={`${theme.titleClass} leading-4 text-center`}>{msg}</div>
         ) : (
-          <div key={id} className={`flex gap-1 leading-4 ${pebcak && !theme.noPulse ? 'animate-pulse' : ''}`}>
+          <div key={id} className={`flex gap-1 leading-4 ${pebcak && !theme.noPulse ? 'animate-pulse motion-reduce:animate-none' : ''}`}>
             <span className={`${theme.levelClasses[level]} w-14 flex-shrink-0`}>[{level}]</span>
             <span className={pebcak && !theme.logs ? 'text-yellow-200 truncate' : `${theme.textClass} truncate`}>{msg}</span>
           </div>

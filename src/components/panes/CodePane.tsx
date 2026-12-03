@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import { usePrefersReducedMotion } from '@/lib/reducedMotion'
 
 const CODE = `// pebcak-engine.ts
 import { Coffee } from '@/lib/caffeine'
@@ -43,8 +44,11 @@ const LINES = CODE.split('\n').map(line => ({ text: line, color: lineColor(line)
 
 export default function CodePane() {
   const [charCount, setCharCount] = useState(0)
+  // reduced-motion のときはタイピングの演出をやめ、コード全体を静止表示する（カーソルも出さない）
+  const reduced = usePrefersReducedMotion()
 
   useEffect(() => {
+    if (reduced) return
     let cancelled = false
     let i = 0
     const tick = () => {
@@ -59,9 +63,9 @@ export default function CodePane() {
     }
     setTimeout(tick, 600)
     return () => { cancelled = true }
-  }, [])
+  }, [reduced])
 
-  const shownLines = CODE.slice(0, charCount).split('\n')
+  const shownLines = CODE.slice(0, reduced ? CODE.length : charCount).split('\n')
 
   return (
     <div className="bg-black font-mono text-xs p-2 overflow-hidden border border-green-900 flex flex-col">
@@ -81,8 +85,8 @@ export default function CodePane() {
               {/* whitespace-pre: 行頭スペース(インデント)を畳まず、狭いペインでも折り返さない。はみ出しはペインの overflow-hidden で切る */}
               <span className={`${spec.color} whitespace-pre`}>
                 {isLast ? text : spec.text}
-                {isLast && charCount <= CODE.length && (
-                  <span className="animate-pulse text-green-400">█</span>
+                {isLast && !reduced && charCount <= CODE.length && (
+                  <span className="animate-pulse motion-reduce:animate-none text-green-400">█</span>
                 )}
               </span>
             </div>

@@ -19,8 +19,9 @@ export default function FourPane() {
     return () => clearInterval(id)
   }, [])
 
+  // 画面全体を main ランドマークにする（スクリーンリーダーで本文の範囲が分かるように。見た目は div と同じ）
   return (
-    <div
+    <main
       className="fixed inset-0 bg-black flex flex-col"
       // 1 カラムのときは、見えている範囲（visual viewport）に合わせる。fixed inset-0 だけだと、
       // ソフトキーボードが出ても高さが縮まず、下端の入力欄がキーボードの裏に回る
@@ -46,6 +47,6 @@ export default function FourPane() {
         <GraphPane />
         {!isNarrow && <MatrixPane />}
       </div>
-    </div>
+    </main>
   )
 }
