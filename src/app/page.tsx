@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { bootLog } from '@/lib/bootLog'
 import FourPane from '@/components/FourPane'
+import { prefersReducedMotion } from '@/lib/reducedMotion'
 
 const BORDER = '══════════════════════════════════════════════'
 
@@ -24,7 +25,8 @@ export default function Page() {
   }, [])
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
+    // reduced-motion のときはスムーススクロールにしない（ブートログの行の追加は止めない）
+    bottomRef.current?.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth' })
   }, [lines])
 
   useEffect(() => {
@@ -38,7 +40,7 @@ export default function Page() {
 
   if (!isBooting) {
     return (
-      <div
+      <main
         className="h-screen flex flex-col items-center justify-center font-mono cursor-pointer"
         onClick={() => setShowMatrix(true)}
       >
@@ -51,23 +53,23 @@ export default function Page() {
           <div className="text-sm">  Coffee Level        :  MAX ☕</div>
           <div className="text-sm text-green-700">{BORDER}</div>
         </div>
-        <div className="mt-8 text-green-400 animate-pulse text-base font-mono">
+        <div className="mt-8 text-green-400 animate-pulse motion-reduce:animate-none text-base font-mono">
           guest@cafe-hacker:~$ Press [Enter] to engage matrix mode_
         </div>
         <div className="mt-3 px-4 text-green-700 text-xs font-mono text-center">
           {/* 幅 640px 未満の 1 カラム表示では、入力欄は左下ではなく画面の下端にある */}
           [Enter] / タップで起動 → <span className="sm:hidden">下</span><span className="hidden sm:inline">左下</span>の <span className="text-green-400">$</span> にコマンド入力（まずは <span className="text-green-400">help</span>）
         </div>
-      </div>
+      </main>
     )
   }
 
   return (
-    <div className="h-screen p-4 overflow-y-auto font-mono text-sm">
+    <main className="h-screen p-4 overflow-y-auto font-mono text-sm">
       {lines.map((line, i) => (
         <div key={i} className="text-green-300 leading-5">{line || ' '}</div>
       ))}
       <div ref={bottomRef} />
-    </div>
+    </main>
   )
 }

@@ -1,11 +1,17 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
+import { usePrefersReducedMotion } from '@/lib/reducedMotion'
 
 const CHARS = 'アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲンABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'
 
+// reduced-motion のときに静止画を作るため、最初に何フレーム分を一度に描くか（文字の尾が残った雨の 1 枚）
+const STILL_FRAMES = 60
+
 export default function MatrixPane() {
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  // reduced-motion のときは落下させず、静止画を 1 枚だけ描く
+  const reduced = usePrefersReducedMotion()
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -47,12 +53,17 @@ export default function MatrixPane() {
       })
     }
 
+    if (reduced) {
+      for (let f = 0; f < STILL_FRAMES; f++) draw()
+      return
+    }
     const interval = setInterval(draw, 50)
     return () => clearInterval(interval)
-  }, [])
+  }, [reduced])
 
   return (
-    <div className="bg-black border border-green-900 relative overflow-hidden">
+    // 装飾なのでスクリーンリーダーには見せない
+    <div className="bg-black border border-green-900 relative overflow-hidden" aria-hidden="true">
       <div className="text-green-600 text-[10px] font-mono p-1 absolute top-0 left-0 z-10 bg-black/60">
         ◉ matrix.exe
       </div>
