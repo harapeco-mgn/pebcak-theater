@@ -19,6 +19,7 @@ import { scrollToLatestOutput } from '@/lib/outputScroll'
 import { useIsNarrow } from '@/lib/viewport'
 import { appendLines, toOutputLines } from '@/lib/outputLines'
 import { INTERRUPT_LINE, scheduleTimeline, useEscapeToInterrupt, type TimedLine } from '@/lib/interrupt'
+import { useShotCommand } from '@/lib/shot'
 
 // この時間だけ無操作が続くとアイドルモード（怪しいログのスクリーンセーバー）に入る
 const IDLE_TIMEOUT_MS = 30_000
@@ -112,6 +113,9 @@ export default function GraphPane() {
   const appendOutput = (keep: number, ...texts: string[]) => {
     setCmdLines(prev => appendLines(prev, keep, texts))
   }
+
+  // `shot`（画面を PNG で保存）。写す範囲は FourPane の外枠（<main>）。結果は画像化が終わってから追記する
+  const runShot = useShotCommand(appendOutput, () => cmdOutputRef.current?.closest('main') ?? null)
 
   // 演出中の予約（setTimeout）をまとめて取り消す関数。演出中でなければ null
   const cancelAnimationRef = useRef<(() => void) | null>(null)
@@ -222,6 +226,7 @@ export default function GraphPane() {
     if (cmd === 'dcu' || cmd === 'docker compose up') { runAnimation(dockerComposeLog, cmd); return }
     if (cmd === 'deploy') { runAnimation(deployLog, cmd); return }
     if (cmd === 'hack') { runAnimation(generateHackLog(), cmd); return }
+    if (runShot(cmd)) return
 
     const result = findCommand(cmd) ?? runModeCommand(cmd) ?? runFontCommand(cmd) ?? unknownCommand(cmd)
     appendOutput(30, `$ ${cmd}`, ...result.lines)

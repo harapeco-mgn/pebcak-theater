@@ -57,13 +57,14 @@ const HELP_CATEGORIES: readonly HelpCategory[] = [
   },
   {
     name: 'show',
-    summary: 'animations',
+    summary: 'animations & shot',
     entries: [
       ['coffee', '☕ essential'],
       ['npm install', 'added 1337 pkgs'],
       ['deploy', 'ship to prod'],
       ['hack', 'hack the planet'],
       ['sl', '🚂 (ls のタイポでも発動)'],
+      ['shot', '今の画面を PNG で保存'],
     ],
   },
   {
