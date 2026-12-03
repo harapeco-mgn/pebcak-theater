@@ -1,8 +1,9 @@
 'use client'
 
-import { useState, useEffect, useRef, KeyboardEvent } from 'react'
+import { useState, useEffect, useRef, type CSSProperties, type KeyboardEvent } from 'react'
 import { findCommand, unknownCommand, getFortune } from '@/lib/commands'
 import { runModeCommand } from '@/lib/themeMode'
+import { runFontCommand, useFontSize } from '@/lib/fontSize'
 import { buildTweetText } from '@/lib/tweetText'
 import { coffeeLog } from '@/lib/coffeeLog'
 import { npmInstallLog } from '@/lib/npmInstallLog'
@@ -76,6 +77,8 @@ export default function GraphPane() {
   const isIdle = useIdle(IDLE_TIMEOUT_MS, !isInputDisabled)
   // 幅 640px 未満（スマホ）はソフトキーボードに ↑ も Tab も無いことが多いので、placeholder で案内しない
   const isNarrow = useIsNarrow()
+  // シェル（出力欄と入力欄）の文字サイズ。`font +` / `font -` で変わり、localStorage から復元される（fontSize.ts）
+  const fontSize = useFontSize()
 
   useEffect(() => {
     const mId = setInterval(() => {
@@ -220,7 +223,7 @@ export default function GraphPane() {
     if (cmd === 'deploy') { runAnimation(deployLog, cmd); return }
     if (cmd === 'hack') { runAnimation(generateHackLog(), cmd); return }
 
-    const result = findCommand(cmd) ?? runModeCommand(cmd) ?? unknownCommand(cmd)
+    const result = findCommand(cmd) ?? runModeCommand(cmd) ?? runFontCommand(cmd) ?? unknownCommand(cmd)
     appendOutput(30, `$ ${cmd}`, ...result.lines)
   }
 
@@ -233,6 +236,7 @@ export default function GraphPane() {
     {isSl && <SlPane onDone={() => setIsSl(false)} />}
     <div
       className="bg-black font-mono text-xs p-2 border border-green-900 flex flex-col overflow-hidden cursor-text"
+      style={{ '--shell-font-size': `${fontSize}px` } as CSSProperties}
       onMouseDown={(e) => { e.preventDefault(); cmdInputRef.current?.focus() }}
     >
       <div className="flex items-center border-b border-green-900 pb-1 mb-0.5 flex-shrink-0">
@@ -264,7 +268,8 @@ export default function GraphPane() {
         aria-atomic="false"
         aria-relevant="additions"
         aria-label="command output"
-        className="flex-1 overflow-y-auto min-h-0 border-t border-green-900 mt-1 pt-1"
+        // 文字サイズだけ --shell-font-size に従う（行の高さは text-xs の比率 1.33 を受け継いで一緒に変わる）
+        className="flex-1 overflow-y-auto min-h-0 border-t border-green-900 mt-1 pt-1 text-[length:var(--shell-font-size)]"
       >
         {/* whitespace-pre-wrap で連続空白を畳まない（help の桁揃えや cowsay / cat の AA のため。幅が足りなければ折り返す）。
             sm 未満もシェルは画面幅いっぱい（1 カラム、360px で約 47 文字）なので、help（34 文字）も cowsay（28 文字）も収まる */}
@@ -283,8 +288,9 @@ export default function GraphPane() {
       >
         <span className={isInputDisabled ? 'text-yellow-500' : 'text-green-300 font-bold'}>$</span>
         <input
-          // sm 未満は 16px（iOS Safari は 16px 未満の入力欄にフォーカスすると画面を拡大し、入力欄や出力がずれる）
-          className="bg-transparent outline-none flex-1 min-w-0 text-green-400 caret-green-400 text-base sm:text-xs placeholder:text-green-700 disabled:opacity-40"
+          // sm 未満は font の設定に関わらず 16px（iOS Safari は 16px 未満の入力欄にフォーカスすると画面を拡大し、入力欄や出力がずれる）。
+          // sm 以上は出力欄と同じ --shell-font-size（行の高さは以前の text-xs と同じ比率）
+          className="bg-transparent outline-none flex-1 min-w-0 text-green-400 caret-green-400 text-base sm:text-[length:var(--shell-font-size)] sm:leading-[calc(1/0.75)] placeholder:text-green-700 disabled:opacity-40"
           ref={cmdInputRef}
           value={cmdInput}
           onChange={e => { setCmdInput(e.target.value); setHistory(stopBrowsing) }}

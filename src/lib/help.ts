@@ -67,9 +67,18 @@ const HELP_CATEGORIES: readonly HelpCategory[] = [
     ],
   },
   {
+    // 見た目の設定（演出モードとシェルの文字サイズ）。どちらも localStorage に保存され、次に開いたときに復元される。
+    // `$ help mode` を含めて 10 行ちょうど。モードを足すとあふれるので、そのときは font を別カテゴリに分ける
     name: 'mode',
-    summary: '演出モード',
-    entries: [['mode', '演出モード一覧（今のモードに *）'], ...modeEntries()],
+    summary: '演出モード・文字サイズ',
+    entries: [
+      ['mode', '演出モード一覧（今のモードに *）'],
+      ...modeEntries(),
+      ['font', '文字サイズ（今の値と使い方）'],
+      ['font +', '文字を大きく'],
+      ['font -', '文字を小さく'],
+      ['font reset', '文字サイズを既定に戻す'],
+    ],
   },
   {
     name: 'docker',
