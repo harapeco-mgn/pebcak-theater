@@ -289,8 +289,8 @@ export default function GraphPane() {
         <span className={isInputDisabled ? 'text-yellow-500' : 'text-green-300 font-bold'}>$</span>
         <input
           // sm 未満は font の設定に関わらず 16px（iOS Safari は 16px 未満の入力欄にフォーカスすると画面を拡大し、入力欄や出力がずれる）。
-          // sm 以上は出力欄と同じ --shell-font-size（行の高さは以前の text-xs と同じ比率）
-          className="bg-transparent outline-none flex-1 min-w-0 text-green-400 caret-green-400 text-base sm:text-[length:var(--shell-font-size)] sm:leading-[calc(1/0.75)] placeholder:text-green-700 disabled:opacity-40"
+          // sm 以上は出力欄と同じ --shell-font-size（行の高さは以前の text-xs と同じ比率 --text-xs--line-height）
+          className="bg-transparent outline-none flex-1 min-w-0 text-green-400 caret-green-400 text-base sm:text-[length:var(--shell-font-size)] sm:leading-(--text-xs--line-height) placeholder:text-green-700 disabled:opacity-40"
           ref={cmdInputRef}
           value={cmdInput}
           onChange={e => { setCmdInput(e.target.value); setHistory(stopBrowsing) }}
