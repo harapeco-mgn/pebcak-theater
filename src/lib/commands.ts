@@ -1,9 +1,17 @@
 import { HELP_COMMANDS, HELP_COMMAND_NAMES } from '@/lib/help'
 import { didYouMeanLine, suggestCommands } from '@/lib/suggest'
+import { messages } from '@/lib/lang'
+import type { Messages } from '@/lib/i18n'
 
 export type CommandResult = {
   lines: string[]
 }
+
+/**
+ * commands の値。日本語を含む出力は辞書（i18n.ts）から引くので、実行したときの言語の辞書を受け取る関数にする。
+ * 英語だけの出力（skills・ps・docker 系など）は言語に依存しないので、そのまま CommandResult で置く
+ */
+type CommandEntry = CommandResult | ((m: Messages) => CommandResult)
 
 const FORTUNES: string[][] = [
   ["Works on my machine. Ship the machine.", "私の環境では動く。その環境ごとリリースしよう。"],
@@ -45,17 +53,10 @@ export function getFortune(): CommandResult {
   return { lines: fortune }
 }
 
-export const commands: Record<string, CommandResult> = {
+export const commands: Record<string, CommandEntry> = {
   // help と help <カテゴリ> の中身は help.ts（Tab 補完の候補もそこから導出する）
   ...HELP_COMMANDS,
-  whoami: {
-    lines: [
-      'guest@cafe-hacker:~$',
-      'Name    : （自分の名前）',
-      'Role    : RUNTEQ受講生 / エンジニア見習い',
-      'Mission : カフェでどや顔',
-    ],
-  },
+  whoami: m => ({ lines: [...m.output.whoami] }),
   skills: {
     lines: [
       'TypeScript ████████░░ 80%',
@@ -70,21 +71,21 @@ export const commands: Record<string, CommandResult> = {
       '   (you are here)',
     ],
   },
-  resume: {
+  resume: m => ({
     lines: [
       '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━',
       ' RESUME.txt',
       '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━',
-      'Name    : （自分の名前）',
-      'Role    : RUNTEQ受講生 / エンジニア見習い',
+      m.output.resume.name,
+      m.output.resume.role,
       'Skills  : TypeScript, React, Next.js',
       '          looking-cool ██████████ 100%',
-      'Mission : カフェでどや顔',
-      'Status  : 求職中 ☕',
+      m.output.resume.mission,
+      m.output.resume.status,
       'Contact : git push && pray',
       '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━',
     ],
-  },
+  }),
   uname: {
     lines: [
       'pebcak-cafe 6.1.0-pebcak-doya #1 SMP PREEMPT_DYNAMIC',
@@ -125,7 +126,7 @@ export const commands: Record<string, CommandResult> = {
       '                ||     ||',
     ],
   },
-  sudo: {
+  sudo: m => ({
     lines: [
       '[sudo] password for guest: ',
       'Sorry, try again.',
@@ -133,9 +134,9 @@ export const commands: Record<string, CommandResult> = {
       'Sorry, try again.',
       '[sudo] password for guest: ',
       'sudo: 3 incorrect password attempts',
-      'hint: パスワードは "coffee" だよ',
+      m.output.sudoHint,
     ],
-  },
+  }),
   'git blame': {
     lines: [
       '^a1b2c3 (you              2024-01-01 03:47:22)  1) // TODO: fix this',
@@ -161,15 +162,15 @@ export const commands: Record<string, CommandResult> = {
 
 commands['cat resume.txt'] = commands['resume']
 
-commands['cat'] = {
+commands['cat'] = m => ({
   lines: [
     '   /\\_____/\\',
     '  (  o   o  )',
     '   =( ^ )=',
-    '    )     (   ﾆｬｰ',
+    `    )     (   ${m.output.catSays}`,
     '   (_)   (_)',
   ],
-}
+})
 
 commands['docker ps'] = {
   lines: [
@@ -225,7 +226,7 @@ commands['docker stop'] = {
 }
 
 // vim: 開いたはいいが終了方法が分からない、の再現。実際には何も開かない
-commands['vim'] = {
+commands['vim'] = m => ({
   lines: [
     '~',
     '~ VIM - Vi IMproved',
@@ -241,41 +242,41 @@ commands['vim'] = {
     'E32: No file name',
     ':q',
     'E37: No write since last change (add ! to override)',
-    '(3 時間後)',
-    'Google: "how to exit vim" 約 2,890,000 件',
-    '→ 諦めてターミナルごと閉じた。どや顔は維持 ✓',
+    ...m.output.vimEnding,
   ],
-}
+})
 commands['vi'] = commands['vim']
 commands['nvim'] = commands['vim']
 
 // vim の癖でシェルに :q を打ってしまったとき
-const vimHabit: CommandResult = {
-  lines: ['もう vim の外です。落ち着いて。'],
-}
+const vimHabit: CommandEntry = m => ({ lines: [m.output.vimHabit] })
 commands[':q'] = vimHabit
 commands[':q!'] = vimHabit
 commands[':wq'] = vimHabit
 
-commands['claude'] = {
-  lines: ['ggrks (ググれカス)'],
-}
+commands['claude'] = m => ({ lines: [m.output.claude] })
 
 // 未知コマンド。help に載っているコマンド（HELP_COMMAND_NAMES。隠しコマンドは含まない）に近いものがあれば
 // help の案内の代わりに「もしかして」を出す（行数は変えない）。近いものが無ければ help の案内のまま
-export const unknownCommand = (cmd: string): CommandResult => ({
-  lines: [
-    `zsh: command not found: ${cmd}`,
-    didYouMeanLine(suggestCommands(cmd, HELP_COMMAND_NAMES)) ?? `  → 'help' で使えるコマンド一覧を確認できます`,
-  ],
-})
+export const unknownCommand = (cmd: string): CommandResult => {
+  const m = messages()
+  return {
+    lines: [
+      m.unknown.notFound(cmd),
+      didYouMeanLine(suggestCommands(cmd, HELP_COMMAND_NAMES)) ?? m.unknown.helpHint,
+    ],
+  }
+}
 
 // commands は素のオブジェクトなので、`constructor` や `__proto__` などの
 // プロトタイプ由来の名前を拾わないよう、自前のキーだけを解決対象にする。
 // コマンドを引くときは commands[cmd] を直接使わず、必ず findCommand / resolveCommand を通す。
 // findCommand: 自前のキーだけを返す(無ければ undefined)。`mode` など別の解決経路を後ろに足したいときに使う。
+// 辞書を使う出力は、呼んだ時点の言語で作る（言語を切り替えた後の実行から新しい言語になる）
 export function findCommand(cmd: string): CommandResult | undefined {
-  return Object.hasOwn(commands, cmd) ? commands[cmd] : undefined
+  if (!Object.hasOwn(commands, cmd)) return undefined
+  const entry = commands[cmd]
+  return typeof entry === 'function' ? entry(messages()) : entry
 }
 
 // resolveCommand: findCommand に加えて、見つからなければ unknownCommand を返す。

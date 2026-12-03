@@ -22,7 +22,7 @@
 3. 左下パネル（sys.stats）のコマンド欄でコマンドを叩く（幅 640px 未満のスマホでは、シェルが画面の下側いっぱいに出る 1 カラム表示。コード・ログ・matrix は上のタブで切り替え、選択中のタブをもう一度押すと畳める）
 4. まずは `help` を入力してみよう。コマンドのカテゴリが一覧で表示され、`help info` のように `help <カテゴリ>` で各カテゴリのコマンドが見られます（`Tab` で補完できます）。打ち間違えたときは、近いコマンドを「もしかして」で教えてくれます
 
-<!-- この表は手書き。コマンドは src/lib/commands.ts、演出モードは src/lib/themeMode.ts の MODE_THEMES、font は src/lib/fontSize.ts、shot は src/lib/shot.ts、achievements は src/lib/achievements.ts（実績の定義）を変えたら合わせて更新する（help の中身は src/lib/help.ts のカテゴリ定義から、モード行は MODE_THEMES から自動生成される） -->
+<!-- この表は手書き。コマンドは src/lib/commands.ts、演出モードは src/lib/themeMode.ts の MODE_THEMES、font は src/lib/fontSize.ts、shot は src/lib/shot.ts、achievements は src/lib/achievements.ts（実績の定義）、lang は src/lib/lang.ts を変えたら合わせて更新する（help の中身は src/lib/help.ts のカテゴリ定義から、モード行は MODE_THEMES から自動生成される。画面と出力の文言は src/lib/i18n.ts の辞書にある） -->
 
 | コマンド | 動作 |
 | -------- | ---- |
@@ -51,12 +51,13 @@
 | `twitter` / `x` | PEBKAC度を X でシェア |
 | `shot` | 今の画面を PNG で保存（`pebcak-theater-YYYYMMDD-HHMMSS.png`） |
 | `achievements` | 実績の一覧（解除済みは `[x]`。隠し実績は解除するまで `???`） |
+| `lang` / `lang en` / `lang ja` | 表示言語（今の言語と使い方）/ 英語に切り替え / 日本語に戻す（案内・help・エラーなどの文言が変わる。出力済みの行はそのまま。ブラウザに保存され、次に開いたときも同じ言語で始まる） |
 | `claude` | ggrks |
 | `clear` | 画面クリア |
 
 > 💤 Matrix モードで 30 秒放置すると、アイドルモード（`doya_face_service` のスクリーンセーバー）に入り怪しいログが勝手に流れ始めます。キー入力かマウス操作で元に戻ります（コマンドの演出中は発動しません）。
 
-> 💾 `mode` と `font` の設定はブラウザ（localStorage）に保存されます。プライベートブラウズなどで保存できない環境では、毎回既定（`normal`・12px）で始まります。
+> 💾 `mode`・`font`・`lang` の設定はブラウザ（localStorage）に保存されます。プライベートブラウズなどで保存できない環境では、毎回既定（`normal`・12px・日本語）で始まります。
 
 > 🏆 コマンドを使っていくと実績が解除され、シェルに `🏆 実績解除: ...` と出ます（演出中に解除したときは演出が終わってから）。解除状況もブラウザ（localStorage）に保存されます。保存できない環境でも、開いている間は同じ実績を二度通知しません。
 

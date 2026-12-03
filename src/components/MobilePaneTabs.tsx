@@ -5,6 +5,7 @@ import CodePane from './panes/CodePane'
 import LogPane from './panes/LogPane'
 import MatrixPane from './panes/MatrixPane'
 import { COMPACT_HEIGHT, useVisualViewport } from '@/lib/viewport'
+import { useMessages } from '@/lib/lang'
 
 // 幅 640px 未満の 1 カラム表示で、シェル（GraphPane）の上に置く小さな表示枠。
 // コード・ログ・matrix のうち 1 つをタブで選んで出す。選択中のタブをもう一度押すと枠を畳み、シェルだけにする。
@@ -24,6 +25,7 @@ type TabId = (typeof TABS)[number]['id']
 export default function MobilePaneTabs() {
   const [tab, setTab] = useState<TabId | null>('log')
   const viewport = useVisualViewport()
+  const m = useMessages()
   const compact = viewport !== null && viewport.height < COMPACT_HEIGHT
   // 選んでいる表示枠のクラス。それ以外（と compact の間）は隠す
   const panel = (id: TabId) => (tab === id && !compact ? 'grid grid-cols-1 grid-rows-1 h-36' : 'hidden')
@@ -48,7 +50,7 @@ export default function MobilePaneTabs() {
             {t.label}
           </button>
         ))}
-        <span className="ml-auto text-green-800">{tab ? 'もう一度押すと畳む' : 'タブで表示'}</span>
+        <span className="ml-auto text-green-800">{tab ? m.mobileTabs.foldHint : m.mobileTabs.showHint}</span>
       </div>
       {/* ログとコードは隠している間も動かし続ける（ログの流れ・mode 切替の区切り線を保つ）。
           matrix の canvas は表示した時点の大きさで描くので、選んだときにだけ作る */}

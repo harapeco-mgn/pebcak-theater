@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { readSetting, writeSetting, SETTING_KEYS } from '@/lib/storage'
 import type { CommandResult } from '@/lib/commands'
+import { messages } from '@/lib/lang'
 
 // シェル（左下の出力欄と入力欄）の文字サイズ。`font +` / `font -` / `font reset` で変え、localStorage に保存する。
 // 効かせる先は GraphPane が CSS 変数 --shell-font-size で受け取る出力欄と入力欄だけ
@@ -58,31 +59,30 @@ export function useFontSize(): number {
 }
 
 // ── font コマンド ─────────────────────────────────────────
-const USAGE = '使い方: font + / font - / font reset'
-const RANGE = `${FONT_SIZE_MIN}〜${FONT_SIZE_MAX}px、既定 ${FONT_SIZE_DEFAULT}px`
 
 /** `font` / `font +` / `font -` / `font reset` を処理する。font コマンドでなければ null を返す */
 export function runFontCommand(cmd: string): CommandResult | null {
   const [head, arg, ...rest] = cmd.trim().toLowerCase().split(/\s+/)
   if (head !== 'font') return null
 
+  const { font } = messages()
   const size = getFontSize()
   if (!arg) {
-    return { lines: [`font size: ${size}px（${RANGE}）`, USAGE] }
+    return { lines: [font.status(size, FONT_SIZE_MIN, FONT_SIZE_MAX, FONT_SIZE_DEFAULT), font.usage] }
   }
   if (rest.length === 0 && arg === '+') {
-    if (size >= FONT_SIZE_MAX) return { lines: [`これ以上大きくできません（最大 ${FONT_SIZE_MAX}px）`] }
+    if (size >= FONT_SIZE_MAX) return { lines: [font.atMax(FONT_SIZE_MAX)] }
     setFontSize(size + FONT_SIZE_STEP)
-    return { lines: [`font size: ${getFontSize()}px`] }
+    return { lines: [font.changed(getFontSize())] }
   }
   if (rest.length === 0 && arg === '-') {
-    if (size <= FONT_SIZE_MIN) return { lines: [`これ以上小さくできません（最小 ${FONT_SIZE_MIN}px）`] }
+    if (size <= FONT_SIZE_MIN) return { lines: [font.atMin(FONT_SIZE_MIN)] }
     setFontSize(size - FONT_SIZE_STEP)
-    return { lines: [`font size: ${getFontSize()}px`] }
+    return { lines: [font.changed(getFontSize())] }
   }
   if (rest.length === 0 && arg === 'reset') {
     setFontSize(FONT_SIZE_DEFAULT)
-    return { lines: [`font size: ${FONT_SIZE_DEFAULT}px（既定に戻しました）`] }
+    return { lines: [font.reset(FONT_SIZE_DEFAULT)] }
   }
-  return { lines: [`font: unknown option '${[arg, ...rest].join(' ')}'`, USAGE] }
+  return { lines: [font.unknown([arg, ...rest].join(' ')), font.usage] }
 }
