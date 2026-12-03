@@ -32,6 +32,7 @@ function modeEntries(): HelpEntry[] {
 
 const HELP_CATEGORIES: readonly HelpCategory[] = [
   {
+    // `$ help info` を含めて 10 行ちょうど。足すときは別のカテゴリに入れる
     name: 'info',
     entries: [
       entry('whoami'),
@@ -42,6 +43,7 @@ const HELP_CATEGORIES: readonly HelpCategory[] = [
       entry('uptime'),
       entry('ps'),
       entry('time'),
+      entry('lang'),
     ],
   },
   {

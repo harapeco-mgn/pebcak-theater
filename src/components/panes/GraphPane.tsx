@@ -21,7 +21,7 @@ import { appendLines, toOutputLines } from '@/lib/outputLines'
 import { INTERRUPT_LINE, scheduleTimeline, useEscapeToInterrupt, type TimedLine } from '@/lib/interrupt'
 import { useShotCommand } from '@/lib/shot'
 import { runAchievementsCommand, useAchievements } from '@/lib/useAchievements'
-import { useMessages } from '@/lib/lang'
+import { runLangCommand, useMessages } from '@/lib/lang'
 
 // この時間だけ無操作が続くとアイドルモード（怪しいログのスクリーンセーバー）に入る
 const IDLE_TIMEOUT_MS = 30_000
@@ -236,7 +236,7 @@ export default function GraphPane() {
     if (cmd === 'hack') { runAnimation(generateHackLog(), cmd); return }
     if (runShot(cmd)) return
 
-    const result = findCommand(cmd) ?? runModeCommand(cmd) ?? runFontCommand(cmd) ?? runAchievementsCommand(cmd) ?? unknownCommand(cmd)
+    const result = findCommand(cmd) ?? runModeCommand(cmd) ?? runFontCommand(cmd) ?? runAchievementsCommand(cmd) ?? runLangCommand(cmd) ?? unknownCommand(cmd)
     appendOutput(30, `$ ${cmd}`, ...result.lines)
     recordAchievementEvent({ type: 'command', cmd, lines: result.lines })
   }

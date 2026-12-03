@@ -74,7 +74,7 @@ const ja = {
     title: 'Available commands:',
     /** `help` の一覧に出すカテゴリの説明 */
     categories: {
-      info: 'me & system',
+      info: 'me, system & lang',
       fun: 'jokes & AA',
       show: 'animations, shot & 実績',
       mode: '演出モード・文字サイズ',
@@ -93,6 +93,7 @@ const ja = {
       uptime: 'system uptime',
       ps: 'process list',
       time: 'PEBCAK time',
+      lang: '表示言語（English / 日本語）',
       fortune: 'words of wisdom',
       cowsay: 'moo',
       cat: '🐱',
@@ -267,7 +268,7 @@ const en = {
   help: {
     title: 'Available commands:',
     categories: {
-      info: 'me & system',
+      info: 'me, system & lang',
       fun: 'jokes & AA',
       show: 'shows, shot & achievements',
       mode: 'modes & font size',
@@ -285,6 +286,7 @@ const en = {
       uptime: 'system uptime',
       ps: 'process list',
       time: 'PEBCAK time',
+      lang: 'switch language (en / ja)',
       fortune: 'words of wisdom',
       cowsay: 'moo',
       cat: '🐱',
