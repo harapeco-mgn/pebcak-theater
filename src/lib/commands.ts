@@ -1,4 +1,5 @@
-import { HELP_COMMANDS } from '@/lib/help'
+import { HELP_COMMANDS, HELP_COMMAND_NAMES } from '@/lib/help'
+import { didYouMeanLine, suggestCommands } from '@/lib/suggest'
 
 export type CommandResult = {
   lines: string[]
@@ -260,8 +261,13 @@ commands['claude'] = {
   lines: ['ggrks (ググれカス)'],
 }
 
+// 未知コマンド。help に載っているコマンド（HELP_COMMAND_NAMES。隠しコマンドは含まない）に近いものがあれば
+// help の案内の代わりに「もしかして」を出す（行数は変えない）。近いものが無ければ help の案内のまま
 export const unknownCommand = (cmd: string): CommandResult => ({
-  lines: [`zsh: command not found: ${cmd}`, `  → 'help' で使えるコマンド一覧を確認できます`],
+  lines: [
+    `zsh: command not found: ${cmd}`,
+    didYouMeanLine(suggestCommands(cmd, HELP_COMMAND_NAMES)) ?? `  → 'help' で使えるコマンド一覧を確認できます`,
+  ],
 })
 
 // commands は素のオブジェクトなので、`constructor` や `__proto__` などの
